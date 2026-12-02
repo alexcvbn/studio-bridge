@@ -117,8 +117,9 @@ def board_values(board: Path) -> dict:
         fail("node를 찾지 못했습니다. 보드(Yjs)를 읽으려면 Node.js가 필요합니다.")
     if not (REPO_DIR / "sync" / "node_modules" / "y-leveldb").exists():
         fail("sync/node_modules에 y-leveldb가 없습니다. sync 폴더에서 `npm ci`를 먼저 실행하세요.")
+    # node는 UTF-8로 내보낸다. 인코딩을 지정하지 않으면 한글 Windows(cp949)에서 메모 같은 한글을 읽다 실패한다.
     res = subprocess.run(["node", str(BOARD_DUMP), str(board)], capture_output=True, text=True,
-                         cwd=REPO_DIR / "sync")
+                         encoding="utf-8", cwd=REPO_DIR / "sync")
     if res.returncode != 0:
         fail(f"보드를 읽지 못했습니다: {res.stderr.strip()}")
     return json.loads(res.stdout)
@@ -257,7 +258,7 @@ def compare_values(r: Report, want: dict, got: dict) -> None:
     r.check("이전 수집본까지 원문 SHA-256·순서·이름·경로", diff_keys(wd["materials"], gd["materials"]) == [],
             diff_keys(wd["materials"], gd["materials"]))
     r.check("기능 (제목·상태·담당자)", wd["features"] == gd["features"], diff_keys(wd["features"], gd["features"]))
-    r.check("자료–기능 연결", wd["links"] == gd["links"])
+    r.check("자료-기능 연결", wd["links"] == gd["links"])
     r.check("결정 (번호·본문 SHA-256·표시명·시각)", wd["decisions"] == gd["decisions"],
             diff_keys(wd["decisions"], gd["decisions"]))
     wb, gb = want["board"], got["board"]
@@ -324,12 +325,15 @@ def cmd_verify_api(a) -> None:
         exp_d = sorted((d["decision_no"], d["body_sha256"], d["author_display_name"]) for d in want["decisions"].get(fid, []))
         if got_d != exp_d:
             dec_bad.append(fid)
-    r.check("자료–기능 연결", sorted(links) == want["links"])
+    r.check("자료-기능 연결", sorted(links) == want["links"])
     r.check("기능마다 결정 기록", dec_bad == [], dec_bad)
     r.finish()
 
 
 def main() -> None:
+    # 한글 Windows의 출력(cp949)이 못 쓰는 글자(자료 제목의 이모지 등)가 있어도 대조가 출력 때문에 죽지 않게 한다.
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(errors="replace")
     p = argparse.ArgumentParser(description="자료·결정(SQLite)과 보드(Yjs)를 같은 시점에 백업·복원·대조한다.")
     sub = p.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("backup", help="두 저장소를 같은 시점에 백업 (서버를 끈 뒤)")
