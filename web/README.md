@@ -1,75 +1,82 @@
-# React + TypeScript + Vite
+# Studio Bridge 웹
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+화면은 탭 두 개와 아래 채팅이 전부다.
 
-Currently, two official plugins are available:
+| 자리 | 하는 일 |
+|---|---|
+| **기획방** | 캔버스 여러 개. 텍스트·도형·사진·코멘트·구역·화살표를 놓고 같이 본다 |
+| **코드 트리** | Studio 트리를 "전투", "상점" 같은 **의미 묶음**으로 모으고, 묶음에 기획 캔버스를 연결한다 |
+| **채팅** (아래 띠) | 캔버스마다 따로 저장된다. 사진을 보낼 수 있고, 메시지를 캔버스로 올릴 수 있다 |
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+코드 내용은 어디에도 나오지 않는다. 기능 목록·결정 기록·자료함·관계선 그래프는 없앴다.
 
-## React Compiler
+## 실행
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+준비: Node.js. 서버와 동기화 서버가 먼저 켜져 있어야 한다. (`server/README.md`)
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+cd web
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+브라우저에서 http://localhost:5173 을 연다. 다른 PC도 열 수 있게 하려면 `npm run dev:shared`.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+고친 뒤 확인:
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm run build
+npm run lint
+```
 
+## 기획방
+
+- 도구 막대: 선택 · 텍스트 · 도형(사각형·둥근 사각형·원·마름모) · 사진 · 코멘트 · 구역 · 화살표
+- 도구를 고르고 캔버스를 누르면 그 자리에 생긴다. 도형·구역·화살표는 끌어서 그린다.
+- 글은 **두 번 눌러** 고친다. 치는 동안 약 0.3초마다 다른 사람에게 보인다.
+- 고른 항목: 모서리를 끌어 크기 조절(Shift = 비율 유지), 위의 둥근 손잡이로 회전(45도 근처에서 붙음), 색, 맨 앞/맨 뒤, 복제, 삭제
+- **코멘트**는 펼쳐진 카드다. 답글을 달 수 있고 "해결"을 누르면 흐리게 접힌다.
+- **구역**을 끌면 안에 놓인 항목이 같이 움직인다. 항상 다른 항목 뒤에 깔린다.
+- **화살표**는 항목에 붙여 그리면 항목을 따라온다. 관계 종류 같은 설정은 없다.
+- 사진은 도구 버튼, 붙여넣기, 끌어다 놓기 모두 된다.
+
+| 조작 | 키 |
+|---|---|
+| 되돌리기 / 다시 하기 (내가 한 것만) | Ctrl+Z / Ctrl+Shift+Z |
+| 복사 / 붙여넣기 / 복제 | Ctrl+C / Ctrl+V / Ctrl+D |
+| 모두 선택 / 삭제 | Ctrl+A / Delete |
+| 여러 개 고르기 | Ctrl(⌘)+누르기, 또는 Shift+끌기 |
+| 화면 이동 / 확대 | 빈 곳 끌기 / 휠 |
+
+## 코드 트리
+
+- 오른쪽은 Studio 플러그인이 보낸 원본 트리다. 10초마다 새로 온 것이 있는지 확인한다.
+- 왼쪽에서 묶음을 만들고 고른 뒤, 트리의 폴더 줄에 마우스를 올려 **넣기**를 누른다.
+- 묶음을 고르면 그 폴더가 트리에서 펼쳐지고 강조되며, 연결한 캔버스마다 **보러 가기** 버튼이 생긴다.
+- 기획방의 캔버스 왼쪽 위에는 그 캔버스에 연결된 묶음이 나온다. 누르면 코드 트리의 그 묶음으로 간다.
+- Studio에서 폴더 이름을 바꾸거나 옮겨도, 안의 내용이 같으면 묶음이 자동으로 따라간다("'전투'에서 이름이 바뀐 것으로 보여 따라갔습니다"). 이름과 내용을 한꺼번에 바꿨거나 똑같이 생긴 폴더가 여럿이면 "찾을 수 없음"으로 나오고, 트리에서 다시 넣으면 된다. 묶음의 이름·설명·캔버스 연결은 그대로 남는다.
+- **AI로 정리**: 아직 묶이지 않은 폴더를 AI가 읽고 묶음을 제안한다. 먼저 분량과 예상 비용을 보여주고, 제안 중에 고른 것만 적용된다. 이미 만든 묶음은 건드리지 않는다. 서버에 AI 키가 없으면 안내만 나온다.
+
+## 저장되는 곳
+
+| 내용 | 위치 |
+|---|---|
+| 캔버스·항목·채팅·묶음 | 동기화 서버(`sync/`)의 문서 하나. 이름은 `v2.canvases`, `v2.items`, `v2.chat`, `v2.groups` |
+| 사진 파일 | 서버의 `server/uploads/`. 문서에는 file_id만 들어간다 |
+| Studio 트리 | 서버 DB |
+| 내 이름, 팀 키, 마지막으로 본 캔버스, 채팅 읽은 위치 | 이 브라우저 |
+
+항목은 위치·크기·글·색을 칸마다 따로 저장한다. 옮기면 위치 숫자만 가고, 한 사람이 옮기는 동안 다른 사람이 글을 고쳐도 서로 지우지 않는다.
+
+옛 협업 보드의 데이터(카드·메모·관계선)는 같은 문서에 남아 있지만 읽지도 쓰지도 않는다.
+
+## 폴더
+
+```
+src/
+  App.tsx              탭 2개 + 채팅 띠 + 참여자 + 설정
+  shared/              연결(sync.ts), 팀 키(connection.ts), 내 이름과 참여자(me.ts), 사진 올리기(uploads.ts)
+  features/plan/       기획방: store.ts(저장), Board.tsx(캔버스), ItemNode.tsx(항목)
+  features/chat/       채팅
+  features/code/       코드 트리: groups.ts(묶음), tree.ts(경로·내용 지문), TreeView.tsx, AiSuggest.tsx
 ```

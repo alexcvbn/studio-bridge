@@ -1,27 +1,46 @@
 :root {
-  font-family:
-    Inter,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Apple SD Gothic Neo',
-    'Malgun Gothic',
-    sans-serif;
-  color: #243145;
-  background: #fff;
+  /* 종이 위에 잉크: 따뜻한 종이색 바탕, 거의 검은 글자, 강조색은 주홍 하나. */
+  --paper: #f3efe5;
+  --canvas: #faf7f0;
+  --card: #fffdf8;
+  --ink: #25221e;
+  --quiet: #7b7468;
+  --line: #e0d9ca;
+  --accent: #d9482b;
+  --accent-soft: #fbe5dd;
+  font-family: Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  color: var(--ink);
+  background: var(--paper);
   font-size: 14px;
   line-height: 1.5;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
-  --line: #dce2e9;
-  --quiet: #677588;
-  --blue: #65458b;
-  --soft: #f0eafa;
 }
 * {
   box-sizing: border-box;
 }
+html,
+body,
+#root {
+  height: 100%;
+}
 body {
   margin: 0;
+  overflow: hidden;
+}
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+}
+ul {
+  padding: 0;
+  list-style: none;
 }
 button,
 input,
@@ -30,73 +49,110 @@ textarea {
   font: inherit;
   color: inherit;
 }
-button,
-select,
-input,
-textarea {
-  border: 1px solid #cdd5df;
-  border-radius: 6px;
-  background: white;
-}
 button {
-  padding: 5px 10px;
-  cursor: pointer;
-  line-height: 1.45;
-  font-weight: 550;
-}
-button:hover:not(:disabled) {
-  background: #f0f3f8;
-}
-button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-input,
-select,
-textarea {
-  padding: 7px 9px;
-  max-width: 100%;
-}
-:focus-visible {
-  outline: 2px solid #8b61ba;
-  outline-offset: 2px;
-}
-h1,
-h2,
-h3,
-h4,
-p {
-  margin-top: 0;
-}
-small {
-  font-size: 12px;
-}
-button svg {
-  flex: none;
-}
-button.primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  background: var(--blue);
-  color: white;
-  border: 1px solid #543776;
-  border-radius: 7px;
-  box-shadow: 0 1px 2px #17286724;
-  padding: 6px 11px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  cursor: pointer;
+  font-weight: 550;
+  white-space: nowrap;
 }
-button.primary:hover:not(:disabled) {
-  background: #513375;
+button:hover:not(:disabled) {
+  background: #f1ebde;
 }
-button.primary svg {
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+button svg {
+  flex: none;
   width: 16px;
   height: 16px;
 }
-summary {
-  cursor: pointer;
+button.icon {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
 }
-button[aria-pressed='true'] {
-  background: var(--soft);
-  color: #543974;
+button.icon.danger:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+button.primary:hover:not(:disabled) {
+  background: #c23c21;
+}
+button[aria-pressed='true'],
+button[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+input,
+select,
+textarea {
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  max-width: 100%;
+}
+textarea {
+  resize: vertical;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+small {
+  font-size: 12px;
+}
+time,
+small {
+  color: var(--quiet);
+}
+.avatar {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.avatar.small {
+  width: 20px;
+  height: 20px;
+  font-size: 9px;
+}
+.dot {
+  flex: none;
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.img-loading,
+.img-missing {
+  display: grid;
+  place-items: center;
+  min-height: 60px;
+  border-radius: 6px;
+  background: #ece6d8;
+  color: var(--quiet);
+  font-size: 12px;
 }

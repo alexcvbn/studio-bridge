@@ -1,4 +1,4 @@
-"""06회차 #21 접속 검사: 실행 중인 서버에 실제 HTTP 요청을 보내 모드·팀 키·프로젝트 거절과 제품 흐름을 확인한다.
+"""접속 검사: 실행 중인 서버에 실제 HTTP 요청을 보내 모드·팀 키·프로젝트 거절을 확인한다.
 
 임시 DB로 띄운 서버에 실행한다. (server 폴더에서)
 
@@ -22,9 +22,7 @@ import json
 import os
 import sys
 import urllib.error
-import urllib.parse
 import urllib.request
-import uuid
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8765").rstrip("/")
 REMOTE = sys.argv[2].rstrip("/") if len(sys.argv) > 2 else None
@@ -77,10 +75,10 @@ if mode == "shared":
     check("틀린 키: 401 team_key_invalid", status == 401 and code_of(body) == "team_key_invalid", (status, body))
     check("거절 응답에 키 값이 없음", KEY.encode() not in raw and wrong.encode() not in raw)
 
-    status, body, _ = call("GET", f"{P}/features")
-    check("키 없이 제품 API(기능 목록): 401", status == 401, (status, body))
-    status, body, _ = call("POST", f"{P}/materials/collect", {"source_uid": "x"})
-    check("키 없이 코드 보내기: 401 (저장 안 함)", status == 401, (status, body))
+    status, body, _ = call("GET", f"{P}/tree")
+    check("키 없이 제품 API(Studio 트리): 401", status == 401, (status, body))
+    status, body, _ = call("POST", f"{P}/tree/sync", {"sync_id": "x"})
+    check("키 없이 트리 보내기: 401 (저장 안 함)", status == 401, (status, body))
 
     status, body, _ = call("GET", f"{P}/access", key=KEY)
     check("맞는 키: 200 mode shared", status == 200 and body == {"project_id": "studio-bridge", "mode": "shared"}, (status, body))
@@ -95,39 +93,8 @@ else:
 k = KEY or None
 status, body, _ = call("GET", "/api/projects/other-team/access", key=k)
 check("다른 프로젝트(access): 403 project_forbidden", status == 403 and code_of(body) == "project_forbidden", (status, body))
-status, body, _ = call("GET", "/api/projects/other-team/materials", key=k)
-check("다른 프로젝트(자료 목록): 403 project_forbidden", status == 403 and code_of(body) == "project_forbidden", (status, body))
-
-# 제품 흐름: 수집 → 기능 → 연결 → 결정 → Studio 문맥 조회 (키가 있으면 키와 함께)
-run = uuid.uuid4().hex[:8]
-payload = {
-    "source_uid": f"access-boss-ai-{run}",
-    "request_id": f"access-request-{run}",
-    "name": "BossAI",
-    "source_path": "ServerScriptService.BossAI",
-    "script_type": "Script",
-    "raw_code": "-- 보스 체력 예시\nlocal maxHealth = 5000\nprint(maxHealth)\n",
-}
-status, collected, _ = call("POST", f"{P}/materials/collect", payload, key=k)
-check("코드 보내기: 201", status == 201 and isinstance(collected, dict) and "material_id" in collected, (status, collected))
-status, again, _ = call("POST", f"{P}/materials/collect", payload, key=k)
-check("같은 요청 재시도: 200 deduplicated, 같은 snapshot_id",
-      status == 200 and again.get("deduplicated") is True and again.get("snapshot_id") == collected.get("snapshot_id"), (status, again))
-
-status, feature, _ = call("POST", f"{P}/features", {"title": f"보스 2페이즈 {run}"}, key=k)
-check("기능 만들기: 201", status == 201 and "feature_id" in feature, (status, feature))
-fid, mid = feature.get("feature_id"), collected.get("material_id")
-status, body, _ = call("PUT", f"{P}/features/{fid}/materials/{mid}", key=k)
-check("기능에 자료 연결: 200", status == 200, (status, body))
-decision = {"body": "체력 5000. 이유: 첫 테스트의 전투 시간을 맞추기 위해서.", "author_display_name": "황재민"}
-status, body, _ = call("POST", f"{P}/features/{fid}/decisions", decision, key=k)
-check("결정 저장: 201", status == 201, (status, body))
-
-q = urllib.parse.urlencode({"source_uid": payload["source_uid"]})
-status, ctx, _ = call("GET", f"{P}/context?{q}", key=k)
-current = (ctx.get("features") or [{}])[0].get("current_decision") if isinstance(ctx, dict) else None
-check("Studio 문맥 조회: 연결 기능의 현재 결정이 보임",
-      status == 200 and ctx["material"]["material_id"] == mid and current and current["body"] == decision["body"], (status, ctx))
+status, body, _ = call("GET", "/api/projects/other-team/tree", key=k)
+check("다른 프로젝트(Studio 트리): 403 project_forbidden", status == 403 and code_of(body) == "project_forbidden", (status, body))
 
 passed = sum(ok for ok, _ in results)
 print(f"\n{passed}/{len(results)} 통과")

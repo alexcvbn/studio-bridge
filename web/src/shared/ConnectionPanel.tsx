@@ -1,16 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { RefreshCw, Settings, X } from 'lucide-react'
-import { getBoardSync, type SyncStatus } from '../features/board/boardSync'
-import { describeSync, type AccessState } from '../features/board/syncAccess'
 import { apiFetch, getTeamKey, saveTeamKey } from './connection'
+import { setMyName, useMe } from './me'
+import { useSyncAccess, useSyncStatus } from './sync'
+import { describeSync } from './syncAccess'
 
 /**
- * A 담당 (06회차 #21): 서버 연결 확인과 팀 키 입력.
- * 서버 꺼짐 / 키 필요 / 키 틀림 / 허용 안 됨 / 연결됨을 구분해 보여준다.
- * 키 값은 화면에 다시 보여주지 않는다.
- *
- * 화면에는 톱니바퀴(설정) 버튼과 상태 점만 두고, 서버·보드 동기화 상태와 팀 키는 설정 창 안에서 본다.
- * 점 색: 초록 = 서버·동기화 모두 연결, 노랑 = 확인·연결 중, 빨강 = 하나라도 실패.
+ * 설정: 내 이름, 서버·실시간 연결 상태, 팀 키.
+ * 화면에는 톱니바퀴와 상태 점만 둔다. 점 색: 초록 = 모두 연결, 노랑 = 확인 중, 빨강 = 하나라도 실패.
+ * 팀 키 값은 화면에 다시 보여주지 않는다.
  */
 
 type Check =
@@ -49,8 +47,9 @@ async function checkServer(): Promise<Check> {
 
 export function ConnectionPanel() {
   const [check, setCheck] = useState<Check>({ phase: 'checking' })
-  const [sync, setSync] = useState<SyncStatus>('connecting')
-  const [access, setAccess] = useState<AccessState>({ phase: 'unknown' })
+  const sync = useSyncStatus()
+  const access = useSyncAccess()
+  const me = useMe()
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLElement>(null)
   const [keyInput, setKeyInput] = useState('')
@@ -78,17 +77,6 @@ export function ConnectionPanel() {
     }
   }, [applyResult])
 
-  // 보드 동기화 상태. y-websocket은 거절돼도 '연결 중'에 머물러서, 접속 거절·서버 꺼짐은 /access 확인 결과로 구분한다.
-  useEffect(() => {
-    const sync = getBoardSync()
-    const statusOff = sync.subscribeStatus(setSync)
-    const accessOff = sync.subscribeAccess(setAccess)
-    return () => {
-      statusOff()
-      accessOff()
-    }
-  }, [])
-
   // 설정 창 밖을 누르거나 Esc를 누르면 닫는다.
   useEffect(() => {
     if (!open) return
@@ -113,7 +101,7 @@ export function ConnectionPanel() {
       setSaveError('이 브라우저에 키를 저장하지 못했습니다. 브라우저의 사이트 데이터 설정을 확인하세요.')
       return
     }
-    // 보드 동기화 연결은 연결할 때의 키를 쓰므로 새 키로 다시 연결하려고 새로고침한다.
+    // 실시간 연결은 연결할 때의 키를 쓰므로 새 키로 다시 연결하려고 새로고침한다.
     location.reload()
   }
 
@@ -160,6 +148,16 @@ export function ConnectionPanel() {
               <X />
             </button>
           </div>
+          <h4>내 이름</h4>
+          <input
+            key={me.name}
+            defaultValue={me.name}
+            maxLength={20}
+            placeholder="다른 사람에게 보일 이름"
+            aria-label="내 이름"
+            onBlur={(e) => e.target.value.trim() && setMyName(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && e.currentTarget.blur()}
+          />
           <h4>연결 상태</h4>
           <ul className="status-list">
             <li>
@@ -169,7 +167,7 @@ export function ConnectionPanel() {
             </li>
             <li>
               <i style={{ background: TONE_COLOR[syncTone] }} />
-              <span>보드 동기화</span>
+              <span>실시간</span>
               <strong data-testid="sync-status">{syncInfo.text}</strong>
             </li>
           </ul>

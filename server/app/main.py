@@ -4,9 +4,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import access, context, materials
+from app import access, grouping, tree, uploads
 from app.db import DATABASE_PATH, init_db, table_counts
-from app.features import router as features_router
 
 # 접속 거절 기록(키 값 없음)이 uvicorn 로그와 같이 보이게 한다.
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s %(message)s")
@@ -46,9 +45,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-app.include_router(features_router)
-app.include_router(materials.router)
-app.include_router(context.router)
+app.include_router(tree.router)
+app.include_router(grouping.router)
+app.include_router(uploads.router)
 app.include_router(access.router)
 
 

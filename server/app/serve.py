@@ -12,6 +12,7 @@ import sys
 
 import uvicorn
 
+from app import LOADED_FROM_ENV_FILE
 from app.access import KEY_ENV, is_loopback, load_settings
 
 
@@ -46,9 +47,15 @@ def main() -> None:
         print("공유 모드: 팀 키가 있어야 제품 API를 쓸 수 있습니다.")
         print(f"  다른 PC의 Studio 서버 주소: http://{lan}:{port}")
         print(f"  다른 PC의 웹: http://{lan}:5173  (web에서 npm run dev:shared)")
-        print(f"  다른 PC의 보드 동기화: ws://{lan}:1234  (sync에서 팀 키와 함께 npm start)")
+        print(f"  다른 PC의 실시간 동기화: ws://{lan}:1234  (sync에서 팀 키와 함께 npm start)")
     else:
         print(f"로컬 모드: 이 PC에서만 접속합니다. http://127.0.0.1:{port}")
+
+    # 키가 잡혔는지만 알린다. 값은 출력하지 않는다.
+    if LOADED_FROM_ENV_FILE:
+        print(f".env에서 읽음: {', '.join(LOADED_FROM_ENV_FILE)}")
+    has_ai_key = bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
+    print("AI로 정리: " + ("사용 가능 (AI 키 있음)" if has_ai_key else "꺼짐 (server/.env에 ANTHROPIC_API_KEY를 넣으면 켜집니다)"))
 
     uvicorn.run("app.main:app", host=host, port=port)
 
