@@ -343,3 +343,12 @@ export function dropPoint(canvas: string): { x: number; y: number } {
 export const FILLS = ['#fff3bf', '#ffd8c9', '#d5edd9', '#d2e4f8', '#e5dbf6', '#ffffff', '#e9e5dc']
 /** 글자·화살표의 색 */
 export const INKS = ['#25221e', '#d9482b', '#2e7d5b', '#2f6fb7', '#7a4fc0', '#948c7f']
+
+/**
+ * 저장된 글자·화살표 색을 화면에 칠할 색으로 바꾼다.
+ * 정해 둔 색은 테마마다 값이 다른 CSS 변수(--ink-N)로 바꿔, 어두운 바탕에서도 읽히게 한다. 저장된 값은 건드리지 않는다.
+ */
+export function shownInk(color: string | undefined): string {
+  const index = color ? INKS.indexOf(color) : 0
+  return index >= 0 ? `var(--ink-${index})` : color!
+}

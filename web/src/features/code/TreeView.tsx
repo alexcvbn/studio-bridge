@@ -149,7 +149,7 @@ export function TreeView({
             >
               {hasChildren ? isOpen ? <ChevronDown /> : <ChevronRight /> : null}
             </button>
-            <Icon className="tree-icon" aria-hidden />
+            <Icon className="tree-icon" data-kind={className === 'Folder' ? 'folder' : SCRIPTS.has(className) ? 'script' : undefined} aria-hidden />
             <span className="tree-name" onClick={() => hasChildren && toggle(path)}>
               {name}
             </span>

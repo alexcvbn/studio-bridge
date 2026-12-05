@@ -34,6 +34,7 @@ import {
 import { getMe, setCursor, usePeers } from '../../shared/me'
 import { imagesFrom, uploadImage } from '../../shared/uploads'
 import { newId } from '../../shared/sync'
+import { useTheme } from '../../shared/theme'
 import { BoardContext } from './boardContext'
 import { contains, hitTest, resolveArrow, type Point, type Rect } from './geometry'
 import { ItemNode, type ItemNodeType } from './ItemNode'
@@ -51,6 +52,7 @@ import {
   removeItems,
   reorder,
   setViewCenter,
+  shownInk,
   subscribeItems,
   undoOnce,
   useCanvasItems,
@@ -156,6 +158,7 @@ function BoardInner({ canvasId }: { canvasId: string }) {
   const arrowFollowers = useRef(new Map<string, { section: string; from?: Point; to?: Point }>())
 
   const items = useCanvasItems(canvasId)
+  const theme = useTheme()
   const [nodes, setNodes] = useState<ItemNodeType[]>(() => toNodes([], itemsOf(canvasId), new Set()))
   const [tool, setTool] = useState<Tool>('select')
   const [shape, setShape] = useState<Shape>('round')
@@ -557,8 +560,9 @@ function BoardInner({ canvasId }: { canvasId: string }) {
           nodesConnectable={false}
           zoomOnDoubleClick={false}
           nodeDragThreshold={2}
+          colorMode={theme}
         >
-          <Background variant={BackgroundVariant.Dots} gap={22} size={1.5} color="#d6cebd" />
+          <Background variant={BackgroundVariant.Dots} gap={22} size={1.5} color="var(--dots)" />
           <Controls showInteractive={false} position="bottom-left" />
           <ViewportPortal>
             <svg className="arrows">
@@ -566,14 +570,14 @@ function BoardInner({ canvasId }: { canvasId: string }) {
                 const ends = resolveArrow(arrow.from!, arrow.to!, rects)
                 if (!ends) return null
                 const [a, b] = ends
-                const color = arrow.color || INKS[0]
+                const color = shownInk(arrow.color)
                 const chosen = arrow.id === arrowSel
                 return (
                   <g key={arrow.id} data-selected={chosen || undefined}>
                     <line className="arrow-hit" x1={a.x} y1={a.y} x2={b.x} y2={b.y} onPointerDown={(e) => pressArrow(e, arrow)} />
                     {chosen && <line className="arrow-glow" x1={a.x} y1={a.y} x2={b.x} y2={b.y} />}
-                    <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={color} strokeWidth={2} strokeLinecap="round" />
-                    <polygon points={arrowHead(a, b)} fill={color} />
+                    <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} style={{ stroke: color }} strokeWidth={2} strokeLinecap="round" />
+                    <polygon points={arrowHead(a, b)} style={{ fill: color }} />
                     {chosen && (
                       <>
                         <circle className="arrow-end" cx={a.x} cy={a.y} r={6} onPointerDown={(e) => dragArrowEnd(e, arrow, 'from')} />
@@ -585,8 +589,8 @@ function BoardInner({ canvasId }: { canvasId: string }) {
               })}
               {draftArrow && (
                 <g>
-                  <line x1={draftArrow[0].x} y1={draftArrow[0].y} x2={draftArrow[1].x} y2={draftArrow[1].y} stroke={INKS[0]} strokeWidth={2} strokeDasharray="6 5" />
-                  <polygon points={arrowHead(draftArrow[0], draftArrow[1])} fill={INKS[0]} />
+                  <line x1={draftArrow[0].x} y1={draftArrow[0].y} x2={draftArrow[1].x} y2={draftArrow[1].y} style={{ stroke: shownInk(undefined) }} strokeWidth={2} strokeDasharray="6 5" />
+                  <polygon points={arrowHead(draftArrow[0], draftArrow[1])} style={{ fill: shownInk(undefined) }} />
                 </g>
               )}
             </svg>
@@ -699,7 +703,7 @@ function BoardInner({ canvasId }: { canvasId: string }) {
                   className="swatch"
                   title="색"
                   aria-label={`색 ${color}`}
-                  style={{ background: color }}
+                  style={{ background: paints === INKS ? shownInk(color) : color }}
                   onClick={() => {
                     beginGesture()
                     selectedItems.forEach((i) => i.type !== 'image' && patchItem(i.id, { color }))

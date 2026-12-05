@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowRight, Plus, Sparkles, Trash2, X } from 'lucide-react'
+import { ArrowRight, ChevronRight, FolderTree, Info, Plus, Sparkles, StickyNote, Trash2, X } from 'lucide-react'
 import { useCanvases } from '../plan/store'
 import { AiSuggest } from './AiSuggest'
 import {
@@ -48,7 +48,10 @@ function GroupCard({
     return (
       <li className="group" style={{ ['--mark' as string]: group.color }}>
         <button className="group-head" onClick={onChoose}>
-          <b>{group.name || '이름 없는 묶음'}</b>
+          <b>
+            <i className="dot" style={{ background: group.color }} />
+            {group.name || '이름 없는 묶음'}
+          </b>
           {group.summary && <p>{group.summary}</p>}
           <small>
             폴더 {group.folders.length}개{lost > 0 && <em> · {lost}개 찾을 수 없음</em>}
@@ -89,7 +92,9 @@ function GroupCard({
         {linked.map((c) => (
           <li key={c.id}>
             <button className="go" onClick={() => onOpenCanvas(c.id)} title="기획방에서 이 캔버스 열기">
-              {c.name} 보러 가기 <ArrowRight />
+              <StickyNote aria-hidden />
+              <span>{c.name}</span>
+              <ArrowRight aria-hidden />
             </button>
             <button className="icon" title="연결 해제" aria-label={`${c.name} 연결 해제`} onClick={() => linkCanvas(group.id, c.id, false)}>
               <X />
@@ -212,14 +217,14 @@ export function CodeTab({
 
   return (
     <div className="code">
-      <aside className="groups" aria-label="의미 묶음">
+      <aside className="sidebar groups" aria-label="의미 묶음">
         <header>
           <h2>의미 묶음</h2>
-          <button onClick={() => onChooseGroup(addGroups([{ name: '새 묶음' }])[0])}>
-            <Plus /> 묶음
-          </button>
-          <button disabled={!sync} onClick={() => setAi(true)} title="AI가 묶음을 제안합니다">
+          <button className="side-action" disabled={!sync} onClick={() => setAi(true)} title="AI가 묶음을 제안합니다">
             <Sparkles /> AI로 정리
+          </button>
+          <button className="icon" title="묶음 추가" aria-label="묶음 추가" onClick={() => onChooseGroup(addGroups([{ name: '새 묶음' }])[0])}>
+            <Plus />
           </button>
         </header>
         {ai && sync && (
@@ -244,27 +249,44 @@ export function CodeTab({
         </ul>
       </aside>
 
-      <section className="tree-pane">
-        <header>
-          <h2>Studio 트리</h2>
+      <section className="editor tree-pane">
+        <div className="editor-tabs" role="tablist" aria-label="열린 화면">
+          <button role="tab" aria-selected>
+            <FolderTree aria-hidden />
+            <span>Studio 트리</span>
+          </button>
+        </div>
+        <div className="crumbs">
           {sync ? (
-            <p>
-              <b>{sync.place_name || '이름 없는 장소'}</b> · {when(sync.received_at)}에 받음 · 항목 {sync.node_count.toLocaleString()}개 · 스크립트{' '}
-              {sync.script_count.toLocaleString()}개
-              {sync.truncated && <em> · 너무 커서 일부만 받았습니다</em>}
-            </p>
+            <>
+              <b>{sync.place_name || '이름 없는 장소'}</b>
+              <ChevronRight aria-hidden />
+              <span>
+                항목 {sync.node_count.toLocaleString()}개 · 스크립트 {sync.script_count.toLocaleString()}개
+                {sync.truncated && <em> · 너무 커서 일부만 받았습니다</em>}
+              </span>
+              <span className="crumbs-side">{when(sync.received_at)}에 받음</span>
+            </>
           ) : (
-            <p>{error ?? (data ? '아직 받은 트리가 없습니다.' : '불러오는 중…')}</p>
+            <span>{error ?? (data ? '아직 받은 트리가 없습니다.' : '불러오는 중…')}</span>
           )}
-          {chosen ? (
-            <p className="tree-hint" style={{ ['--mark' as string]: chosen.color }}>
-              <i className="dot" style={{ background: chosen.color }} /> '{chosen.name}' 묶음을 고르는 중입니다. 폴더 줄에 마우스를 올려 넣거나 뺍니다.
-              <button onClick={() => onChooseGroup(null)}>고르기 끝</button>
+        </div>
+        {chosen ? (
+          <p className="tree-hint" data-picking>
+            <i className="dot" style={{ background: chosen.color }} />
+            <span>
+              <b>{chosen.name}</b> 묶음을 고르는 중입니다. 폴더 줄에 마우스를 올려 넣거나 뺍니다.
+            </span>
+            <button onClick={() => onChooseGroup(null)}>고르기 끝</button>
+          </p>
+        ) : (
+          sync && (
+            <p className="tree-hint">
+              <Info aria-hidden />
+              <span>왼쪽에서 묶음을 고르면 그 폴더가 여기에서 펼쳐지고 강조됩니다.</span>
             </p>
-          ) : (
-            sync && <p className="tree-hint">왼쪽에서 묶음을 고르면 그 폴더가 여기에서 펼쳐지고 강조됩니다.</p>
-          )}
-        </header>
+          )
+        )}
         {sync ? (
           <TreeView
             tree={tree}

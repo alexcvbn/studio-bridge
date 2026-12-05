@@ -7,7 +7,7 @@ import { describeSync } from './syncAccess'
 
 /**
  * 설정: 내 이름, 서버·실시간 연결 상태, 팀 키.
- * 화면에는 톱니바퀴와 상태 점만 둔다. 점 색: 초록 = 모두 연결, 노랑 = 확인 중, 빨강 = 하나라도 실패.
+ * 액티비티 바 맨 아래에 톱니바퀴와 상태 점만 둔다. 점 색: 초록 = 모두 연결, 노랑 = 확인 중, 빨강 = 하나라도 실패.
  * 팀 키 값은 화면에 다시 보여주지 않는다.
  */
 
@@ -17,7 +17,7 @@ type Check =
   | { phase: 'key'; message: string } // 401: 키 필요·틀림
   | { phase: 'fail'; message: string } // 서버 꺼짐·403·그 밖의 오류
 
-const TONE_COLOR = { ok: '#1a7f37', wait: '#9a6700', fail: '#cf222e' } as const
+const TONE_COLOR = { ok: 'var(--ok)', wait: 'var(--warn)', fail: 'var(--danger)' } as const
 type Tone = keyof typeof TONE_COLOR
 
 const DOWN = '서버에 연결할 수 없습니다. 서버 실행 상태를 확인하세요.'
@@ -183,12 +183,12 @@ export function ConnectionPanel() {
           </button>
           <h4>팀 키</h4>
           <p>공유 모드의 팀 키는 이 브라우저에 저장됩니다.</p>
-          <form onSubmit={save} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <form className="settings-key" onSubmit={save}>
             <label>
-              팀 키{' '}
               <input
                 type="password"
                 autoComplete="off"
+                aria-label="팀 키"
                 value={keyInput}
                 placeholder={hasKey ? '저장된 키 있음 (바꾸려면 입력)' : '공유 모드 팀 키'}
                 onChange={(e) => {
@@ -207,7 +207,7 @@ export function ConnectionPanel() {
             )}
           </form>
           {saveError && (
-            <p role="alert" style={{ color: '#cf222e', margin: '6px 0 0' }}>
+            <p role="alert" style={{ color: 'var(--danger)', margin: '6px 0 0' }}>
               {saveError}
             </p>
           )}

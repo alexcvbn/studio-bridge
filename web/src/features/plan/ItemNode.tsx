@@ -4,7 +4,7 @@ import { Check } from 'lucide-react'
 import { AuthedImage } from '../../shared/AuthedImage'
 import { getMe, initials, timeText } from '../../shared/me'
 import { BoardContext } from './boardContext'
-import { addReply, getItem, INKS, live, patchItem, removeItems, typing, type Item } from './store'
+import { addReply, getItem, live, patchItem, removeItems, shownInk, typing, type Item } from './store'
 
 export type ItemNodeType = Node<{ item: Item }, 'item'>
 
@@ -80,7 +80,7 @@ function ShapeBackground({ item }: { item: Item }) {
   if (item.shape === 'diamond') {
     return (
       <svg className="it-shape-bg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-        <polygon points="50,1 99,50 50,99 1,50" fill={fill} stroke="#25221e" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+        <polygon points="50,1 99,50 50,99 1,50" fill={fill} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
       </svg>
     )
   }
@@ -180,7 +180,7 @@ function ItemNodeView({ id, data, selected }: NodeProps<ItemNodeType>) {
     body = (
       <Editable
         className="it-text"
-        style={{ fontSize: item.size ?? 18, color: item.color || INKS[0] }}
+        style={{ fontSize: item.size ?? 18, color: shownInk(item.color) }}
         value={item.text}
         editing={editing}
         placeholder="글을 입력하세요"
@@ -208,7 +208,7 @@ function ItemNodeView({ id, data, selected }: NodeProps<ItemNodeType>) {
     body = <CommentCard item={item} editing={editing} onInput={onInput} onDone={onDone} />
   } else {
     body = (
-      <div className="sec" style={{ background: `${item.color || '#e9e5dc'}66`, borderColor: '#25221e33' }}>
+      <div className="sec" style={{ ['--fill' as string]: item.color || '#e9e5dc' }}>
         <Editable
           className="sec-label"
           value={item.text}

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { FolderTree, PenLine } from 'lucide-react'
+import { Blocks, FolderTree, Moon, PenLine, Radio, Sun, TriangleAlert, Users } from 'lucide-react'
 import './App.css'
 import { ChatStrip } from './features/chat/ChatStrip'
 import { CodeTab } from './features/code/CodeTab'
@@ -9,6 +9,7 @@ import { ConnectionPanel } from './shared/ConnectionPanel'
 import { initials, setMyName, setWhere, useMe, usePeers } from './shared/me'
 import { useSyncAccess, useSyncStatus } from './shared/sync'
 import { describeSync } from './shared/syncAccess'
+import { setTheme, useTheme } from './shared/theme'
 
 type Tab = 'plan' | 'code'
 const CANVAS_KEY = 'studio-bridge.canvas'
@@ -49,6 +50,7 @@ export default function App() {
   const me = useMe()
   const peers = usePeers()
   const sync = describeSync(useSyncStatus(), useSyncAccess())
+  const theme = useTheme()
 
   // 기억해 둔 캔버스가 지워졌으면 첫 캔버스를 연다.
   const canvas = canvases.find((c) => c.id === canvasId) ?? canvases[0] ?? null
@@ -71,40 +73,44 @@ export default function App() {
     setTab('code')
   }
 
+  const placeName = (p: (typeof peers)[number]) =>
+    p.tab === 'code' ? '코드 트리' : (canvases.find((c) => c.id === p.canvas)?.name ?? '기획방')
+
   return (
-    <div className="app">
-      <header className="topbar">
-        <h1>Studio Bridge</h1>
-        <nav className="tabs" aria-label="화면">
-          <button aria-pressed={tab === 'plan'} onClick={() => setTab('plan')}>
-            <PenLine /> 기획방
-          </button>
-          <button aria-pressed={tab === 'code'} onClick={() => setTab('code')}>
-            <FolderTree /> 코드 트리
-          </button>
-        </nav>
-        {sync.tone === 'fail' && (
-          <p className="topbar-alert" role="alert">
-            {sync.text} · 지금 바꾼 내용은 다른 사람에게 보이지 않습니다
-          </p>
-        )}
+    <div className="app" data-tab={tab}>
+      <header className="titlebar">
+        <h1>
+          <Blocks aria-hidden /> Studio Bridge
+        </h1>
+        <p className="titlebar-where">
+          {tab === 'plan' ? (canvas?.name ?? '기획방') : '코드 트리'} <span>— {tab === 'plan' ? '기획방' : 'Studio Bridge'}</span>
+        </p>
         <div className="people" aria-label="같이 보고 있는 사람">
           {peers.map((p) => (
-            <span
-              key={p.clientId}
-              className="avatar"
-              style={{ background: p.user.color }}
-              title={`${p.user.name} · ${p.tab === 'code' ? '코드 트리' : (canvases.find((c) => c.id === p.canvas)?.name ?? '기획방')} 보는 중`}
-            >
+            <span key={p.clientId} className="avatar" style={{ background: p.user.color }} title={`${p.user.name} · ${placeName(p)} 보는 중`}>
               {initials(p.user.name)}
             </span>
           ))}
-          <span className="avatar me" style={{ background: me.color }} title={`${me.name || '이름 없음'} (나)`}>
-            {initials(me.name)}
-          </span>
         </div>
-        <ConnectionPanel />
       </header>
+
+      <nav className="activity" aria-label="화면">
+        <button aria-pressed={tab === 'plan'} title="기획방" aria-label="기획방" onClick={() => setTab('plan')}>
+          <PenLine />
+        </button>
+        <button aria-pressed={tab === 'code'} title="코드 트리" aria-label="코드 트리" onClick={() => setTab('code')}>
+          <FolderTree />
+        </button>
+        <i className="activity-gap" />
+        <button
+          title={theme === 'dark' ? '밝은 테마로 바꾸기' : '어두운 테마로 바꾸기'}
+          aria-label={theme === 'dark' ? '밝은 테마로 바꾸기' : '어두운 테마로 바꾸기'}
+          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+        >
+          {theme === 'dark' ? <Sun /> : <Moon />}
+        </button>
+        <ConnectionPanel />
+      </nav>
 
       <main className="stage">
         {tab === 'plan' ? (
@@ -115,6 +121,21 @@ export default function App() {
       </main>
 
       {canvas && <ChatStrip key={canvas.id} canvasId={canvas.id} canvasName={canvas.name} />}
+
+      <footer className="statusbar" data-tone={sync.tone}>
+        <span className="status-remote" title="실시간 연결">
+          {sync.tone === 'fail' ? <TriangleAlert aria-hidden /> : <Radio aria-hidden />} {sync.text}
+        </span>
+        {sync.tone === 'fail' && <span role="alert">지금 바꾼 내용은 다른 사람에게 보이지 않습니다</span>}
+        <i className="status-gap" />
+        <span title={peers.map((p) => `${p.user.name} · ${placeName(p)}`).join('\n') || '혼자 보는 중'}>
+          <Users aria-hidden /> {peers.length + 1}명 접속
+        </span>
+        <span title="내 이름 (설정에서 바꿉니다)">
+          <i className="dot" style={{ background: me.color }} /> {me.name || '이름 없음'}
+        </span>
+      </footer>
+
       {me.name === '' && <NamePrompt />}
     </div>
   )

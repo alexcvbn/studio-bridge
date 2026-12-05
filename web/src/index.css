@@ -1,20 +1,95 @@
+/*
+ * VS Code 풍 화면. 색은 모두 아래 토큰으로만 쓴다.
+ * 어두운 쪽(Dark Modern)이 기본이고, 밝은 쪽(Light Modern)은 [data-theme='light']에서 값만 바꾼다.
+ */
 :root {
-  /* 종이 위에 잉크: 따뜻한 종이색 바탕, 거의 검은 글자, 강조색은 주홍 하나. */
-  --paper: #f3efe5;
-  --canvas: #faf7f0;
-  --card: #fffdf8;
-  --ink: #25221e;
-  --quiet: #7b7468;
-  --line: #e0d9ca;
-  --accent: #d9482b;
-  --accent-soft: #fbe5dd;
-  font-family: Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
-  color: var(--ink);
-  background: var(--paper);
-  font-size: 14px;
-  line-height: 1.5;
+  --chrome: #181818; /* 제목 줄·액티비티 바·사이드바·패널 */
+  --editor: #1f1f1f; /* 가운데 작업 면 */
+  --raised: #252526; /* 떠 있는 것: 팝업·도구 막대 */
+  --field: #313131; /* 입력칸·보조 버튼 */
+  --field-hover: #3c3c3c;
+  --hover: #2a2d2e; /* 목록 줄에 마우스를 올렸을 때 */
+  --active: #04395e; /* 고른 목록 줄 */
+  --on-active: #ffffff;
+  --line: #2b2b2b;
+  --line-strong: #454545;
+  --text: #cccccc;
+  --strong: #ffffff;
+  --quiet: #9d9d9d;
+  --faint: #6e7681;
+  --accent: #0078d4;
+  --accent-hover: #026ec1;
+  --accent-soft: #0078d433;
+  --link: #4daafc;
+  --ok: #73c991;
+  --warn: #cca700;
+  --danger: #f14c4c;
+  --danger-soft: #f14c4c26;
+  --status: #007acc;
+  --status-fail: #c72e0f;
+  --badge: #4d4d4d;
+  --folder: #dcb67a;
+  --script: #519aba;
+  --dots: #343434;
+  --shadow: 0 0 8px 2px #0000005c;
+  /* 캔버스의 글자·화살표 색. 저장된 값은 그대로 두고 화면에서만 테마에 맞춰 보여준다. */
+  --ink-0: #d4d4d4;
+  --ink-1: #f48771;
+  --ink-2: #4ec9b0;
+  --ink-3: #569cd6;
+  --ink-4: #c586c0;
+  --ink-5: #858585;
+  --sec-fill: 14%;
+
+  --ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  --mono: 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+  color-scheme: dark;
+  font-family: var(--ui);
+  color: var(--text);
+  background: var(--editor);
+  font-size: 13px;
+  line-height: 1.45;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
+}
+:root[data-theme='light'] {
+  --chrome: #f8f8f8;
+  --editor: #ffffff;
+  --raised: #ffffff;
+  --field: #ffffff;
+  --field-hover: #f0f0f0;
+  --hover: #f0f0f0;
+  --active: #dbe9fb;
+  --on-active: #1f1f1f;
+  --line: #e5e5e5;
+  --line-strong: #cecece;
+  --text: #3b3b3b;
+  --strong: #1f1f1f;
+  --quiet: #6b7280;
+  --faint: #9ca3af;
+  --accent: #005fb8;
+  --accent-hover: #0258a8;
+  --accent-soft: #005fb826;
+  --link: #005fb8;
+  --ok: #2e7d32;
+  --warn: #9a6700;
+  --danger: #c72e0f;
+  --danger-soft: #c72e0f1f;
+  --status: #005fb8;
+  --badge: #c4c9d0;
+  --folder: #c09553;
+  --script: #2f6fb7;
+  --dots: #d9dce1;
+  --shadow: 0 0 8px 2px #00000029;
+  --ink-0: #25221e;
+  --ink-1: #d9482b;
+  --ink-2: #2e7d5b;
+  --ink-3: #2f6fb7;
+  --ink-4: #7a4fc0;
+  --ink-5: #948c7f;
+  --sec-fill: 40%;
+  color-scheme: light;
 }
 * {
   box-sizing: border-box;
@@ -49,21 +124,26 @@ textarea {
   font: inherit;
   color: inherit;
 }
+
+/* 버튼: 기본은 보조 버튼, .primary는 파란 버튼, .icon은 테두리 없는 아이콘 버튼 */
 button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  padding: 5px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--card);
+  min-height: 26px;
+  padding: 3px 11px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: var(--field);
   cursor: pointer;
-  font-weight: 550;
   white-space: nowrap;
 }
+:root[data-theme='light'] button {
+  border-color: var(--line-strong);
+}
 button:hover:not(:disabled) {
-  background: #f1ebde;
+  background: var(--field-hover);
 }
 button:disabled {
   opacity: 0.4;
@@ -73,47 +153,62 @@ button svg {
   flex: none;
   width: 16px;
   height: 16px;
+  stroke-width: 1.6;
 }
-button.icon {
-  width: 28px;
-  height: 28px;
+button.icon,
+:root[data-theme='light'] button.icon {
+  width: 22px;
+  height: 22px;
+  min-height: 0;
   padding: 0;
   border-color: transparent;
+  border-radius: 5px;
   background: transparent;
 }
-button.icon.danger:hover:not(:disabled) {
-  background: var(--accent-soft);
-  color: var(--accent);
+button.icon:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 14%, transparent);
 }
-button.primary {
+button.icon.danger:hover:not(:disabled) {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+button.primary,
+:root[data-theme='light'] button.primary {
+  border-color: transparent;
   background: var(--accent);
-  border-color: var(--accent);
   color: #fff;
 }
 button.primary:hover:not(:disabled) {
-  background: #c23c21;
+  background: var(--accent-hover);
 }
 button[aria-pressed='true'],
 button[aria-pressed='true']:hover:not(:disabled) {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--paper);
+  background: var(--accent-soft);
+  color: var(--strong);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 input,
 select,
 textarea {
-  padding: 6px 9px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: #fff;
+  padding: 4px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background: var(--field);
   max-width: 100%;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--faint);
+}
+input[type='checkbox'] {
+  accent-color: var(--accent);
 }
 textarea {
   resize: vertical;
 }
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
 }
 small {
   font-size: 12px;
@@ -122,28 +217,53 @@ time,
 small {
   color: var(--quiet);
 }
+code {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+::selection {
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+/* 스크롤 막대: 얇고 겹쳐 보이게 */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--quiet) 38%, transparent);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--quiet) 60%, transparent);
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 .avatar {
   flex: none;
   display: inline-grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   color: #fff;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
 .avatar.small {
-  width: 20px;
-  height: 20px;
-  font-size: 9px;
+  width: 18px;
+  height: 18px;
+  font-size: 8.5px;
 }
 .dot {
   flex: none;
   display: inline-block;
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
 }
 .img-loading,
@@ -151,8 +271,8 @@ small {
   display: grid;
   place-items: center;
   min-height: 60px;
-  border-radius: 6px;
-  background: #ece6d8;
+  border-radius: 3px;
+  background: var(--field);
   color: var(--quiet);
   font-size: 12px;
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowUp, FolderTree, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronRight, FolderTree, Pencil, Plus, StickyNote, Trash2 } from 'lucide-react'
 import { useSynced } from '../../shared/sync'
 import { usePeers } from '../../shared/me'
 import { deleteChatOf } from '../chat/chatStore'
@@ -37,7 +37,7 @@ export function PlanTab({
 
   return (
     <div className="plan">
-      <aside className="canvas-list" aria-label="캔버스 목록">
+      <aside className="sidebar canvas-list" aria-label="캔버스 목록">
         <header>
           <h2>캔버스</h2>
           <button
@@ -76,6 +76,7 @@ export function PlanTab({
                   />
                 ) : (
                   <button className="canvas-name" onClick={() => onOpenCanvas(canvas.id)} onDoubleClick={() => setRenaming(canvas.id)}>
+                    <StickyNote aria-hidden />
                     <span>{canvas.name}</span>
                     {here.map((p) => (
                       <i key={p.clientId} className="dot" style={{ background: p.user.color }} title={`${p.user.name} 님이 보는 중`} />
@@ -104,22 +105,41 @@ export function PlanTab({
         </ul>
       </aside>
 
-      <section className="plan-main">
+      <section className="editor plan-main">
         {current ? (
           <>
-            <Board key={current.id} canvasId={current.id} />
-            {linked.length > 0 && (
-              <div className="linked-groups">
-                <FolderTree aria-hidden />
-                <span>연결된 코드</span>
-                {linked.map((group) => (
-                  <button key={group.id} className="chip" onClick={() => onOpenGroup(group.id)} title="코드 트리에서 이 묶음 보기">
-                    <i className="dot" style={{ background: group.color }} />
-                    {group.name}
-                  </button>
-                ))}
-              </div>
-            )}
+            <div className="editor-tabs" role="tablist" aria-label="캔버스">
+              {canvases.map((canvas) => (
+                <button key={canvas.id} role="tab" aria-selected={canvas.id === current.id} onClick={() => onOpenCanvas(canvas.id)}>
+                  <StickyNote aria-hidden />
+                  <span>{canvas.name}</span>
+                  {peers
+                    .filter((p) => p.tab === 'plan' && p.canvas === canvas.id)
+                    .map((p) => (
+                      <i key={p.clientId} className="dot" style={{ background: p.user.color }} title={`${p.user.name} 님이 보는 중`} />
+                    ))}
+                </button>
+              ))}
+            </div>
+            <div className="crumbs">
+              <span>기획방</span>
+              <ChevronRight aria-hidden />
+              <b>{current.name}</b>
+              {linked.length > 0 && (
+                <span className="crumbs-side">
+                  <FolderTree aria-hidden /> 연결된 코드
+                  {linked.map((group) => (
+                    <button key={group.id} className="chip" onClick={() => onOpenGroup(group.id)} title="코드 트리에서 이 묶음 보기">
+                      <i className="dot" style={{ background: group.color }} />
+                      {group.name}
+                    </button>
+                  ))}
+                </span>
+              )}
+            </div>
+            <div className="editor-body">
+              <Board key={current.id} canvasId={current.id} />
+            </div>
           </>
         ) : (
           <p className="plan-wait">{synced ? '왼쪽에서 캔버스를 고르거나 새로 만드세요.' : '기획방을 불러오는 중…'}</p>
