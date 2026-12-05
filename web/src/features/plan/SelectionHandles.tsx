@@ -6,15 +6,25 @@ import type { ItemNodeType } from './ItemNode'
 import { beginGesture, live, type Item } from './store'
 
 const MIN_SIDE = 24
-const CORNERS = [
-  { at: 'nw', sx: -1, sy: -1 },
-  { at: 'ne', sx: 1, sy: -1 },
-  { at: 'sw', sx: -1, sy: 1 },
-  { at: 'se', sx: 1, sy: 1 },
+// angle: 손잡이가 항목 가운데에서 바라보는 방향(위쪽이 0도, 시계 방향). 커서 모양을 고를 때 쓴다.
+const EDGES = [
+  { at: 'n', sx: 0, sy: -1, angle: 0 },
+  { at: 'e', sx: 1, sy: 0, angle: 90 },
+  { at: 's', sx: 0, sy: 1, angle: 180 },
+  { at: 'w', sx: -1, sy: 0, angle: 270 },
 ] as const
+const CORNERS = [
+  { at: 'nw', sx: -1, sy: -1, angle: 315 },
+  { at: 'ne', sx: 1, sy: -1, angle: 45 },
+  { at: 'sw', sx: -1, sy: 1, angle: 225 },
+  { at: 'se', sx: 1, sy: 1, angle: 135 },
+] as const
+const CURSORS = ['ns-resize', 'nesw-resize', 'ew-resize', 'nwse-resize']
+/** 돌아간 항목에서도 끄는 방향과 커서 모양이 맞게 한다. */
+const cursorFor = (angle: number, rot: number) => CURSORS[((Math.round((angle + rot) / 45) % 4) + 4) % 4]
 
 /**
- * 고른 항목의 크기 조절 모서리와 돌리기 손잡이.
+ * 고른 항목의 크기 조절 손잡이(모서리 넷 + 변 넷)와 돌리기 손잡이.
  * 항목 안이 아니라 맨 위 층에 그려서 다른 항목이나 화살표에 가려지지 않는다.
  * 화면을 축소해도 손잡이는 같은 크기로 보이고 잡힌다.
  */
@@ -43,7 +53,8 @@ export function SelectionHandles({ nodes, editingId }: { nodes: ItemNodeType[]; 
     window.addEventListener('pointercancel', stop)
   }
 
-  // 모서리를 끌면 반대쪽 모서리는 제자리에 둔 채 크기가 바뀐다. 돌아간 항목도 같은 방식으로 계산한다.
+  // 모서리를 끌면 반대쪽 모서리가, 변을 끌면 반대쪽 변이 제자리에 남는다. 돌아간 항목도 같은 방식으로 계산한다.
+  // sx·sy가 0이면 그 방향으로는 크기가 바뀌지 않는다(변 손잡이).
   const startResize = (e: ReactPointerEvent, item: Item, sx: number, sy: number) => {
     const start = flowPoint(e)
     const { id, x, y, w, h, rot } = item
@@ -56,7 +67,7 @@ export function SelectionHandles({ nodes, editingId }: { nodes: ItemNodeType[]; 
       let nh = Math.max(MIN_SIDE, h + sy * local.y)
       if (item.type === 'image' || ev.shiftKey) {
         // 사진은 비율을 지킨다. 다른 항목은 Shift를 누르면 지킨다.
-        const scale = Math.max(nw / w, nh / h)
+        const scale = sx === 0 ? nh / h : sy === 0 ? nw / w : Math.max(nw / w, nh / h)
         nw = w * scale
         nh = h * scale
       }
@@ -101,8 +112,23 @@ export function SelectionHandles({ nodes, editingId }: { nodes: ItemNodeType[]; 
               ['--hit' as string]: `${hit}px`,
             }}
           >
+            {EDGES.map((c) => (
+              <i
+                key={c.at}
+                className={`edge ${c.at}`}
+                // 변이 화면에서 충분히 길 때만 가운데 표시를 보여 준다. 표시가 없어도 변 전체가 잡힌다.
+                data-mark={(c.sx === 0 ? item.w : item.h) * zoom >= 56 || undefined}
+                style={{ cursor: cursorFor(c.angle, item.rot) }}
+                onPointerDown={(e) => startResize(e, item, c.sx, c.sy)}
+              />
+            ))}
             {CORNERS.map((c) => (
-              <i key={c.at} className={`grip ${c.at}`} onPointerDown={(e) => startResize(e, item, c.sx, c.sy)} />
+              <i
+                key={c.at}
+                className={`grip ${c.at}`}
+                style={{ cursor: cursorFor(c.angle, item.rot) }}
+                onPointerDown={(e) => startResize(e, item, c.sx, c.sy)}
+              />
             ))}
             {item.type !== 'section' && (
               <i className="turn" title="끌어서 돌리기" onPointerDown={(e) => startRotate(e, item)}>

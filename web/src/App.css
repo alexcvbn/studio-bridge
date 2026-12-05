@@ -450,22 +450,71 @@
 .grip.nw {
   top: -4px;
   left: -4px;
-  cursor: nwse-resize;
 }
 .grip.ne {
   top: -4px;
   left: calc(100% + 4px);
-  cursor: nesw-resize;
 }
 .grip.sw {
   top: calc(100% + 4px);
   left: -4px;
-  cursor: nesw-resize;
 }
 .grip.se {
   top: calc(100% + 4px);
   left: calc(100% + 4px);
-  cursor: nwse-resize;
+}
+/* 변 손잡이: 선택 테두리를 따라 화면 기준 12px 두께의 띠. 길이는 변 전체다. */
+.edge {
+  position: absolute;
+  pointer-events: all;
+  touch-action: none;
+}
+.edge.n,
+.edge.s {
+  right: 0;
+  left: 0;
+  height: calc(12px * var(--k, 1));
+  transform: translateY(-50%);
+}
+.edge.e,
+.edge.w {
+  top: 0;
+  bottom: 0;
+  width: calc(12px * var(--k, 1));
+  transform: translateX(-50%);
+}
+.edge.n {
+  top: -4px;
+}
+.edge.s {
+  top: calc(100% + 4px);
+}
+.edge.w {
+  left: -4px;
+}
+.edge.e {
+  left: calc(100% + 4px);
+}
+.edge[data-mark]::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 16px;
+  height: 6px;
+  border: 1.5px solid var(--accent);
+  border-radius: 3px;
+  background: #fff;
+  box-sizing: border-box;
+  transform: translate(-50%, -50%) scale(var(--k, 1));
+}
+.edge.e[data-mark]::after,
+.edge.w[data-mark]::after {
+  width: 6px;
+  height: 16px;
+}
+.edge:hover::after {
+  background: var(--accent);
 }
 .turn {
   position: absolute;
