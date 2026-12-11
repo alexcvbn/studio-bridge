@@ -758,7 +758,7 @@ function BoardInner({ canvasId }: { canvasId: string }) {
           </p>
         )}
         {items.length === 0 && tool === 'select' && (
-          <p className="board-empty">위의 도구를 골라 캔버스를 눌러 보세요. 사진은 끌어다 놓거나 붙여 넣어도 됩니다.</p>
+          <p className="board-empty">아래 도구를 골라 캔버스를 눌러 보세요. 사진은 끌어다 놓거나 붙여 넣어도 됩니다.</p>
         )}
       </div>
     </BoardContext.Provider>

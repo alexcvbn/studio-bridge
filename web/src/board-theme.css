@@ -1,0 +1,532 @@
+/*
+ * 화면 다듬기 1차 (UI: 이성수)
+ * 방향: 코드 편집기(VS Code) 느낌 → 게임 기획자용 협업 보드(FigJam·Milanote 느낌).
+ *  - 밝은 바탕이 기본, 보라색 하나를 강조색으로
+ *  - 캔버스 도구 막대는 화면 아래 가운데에 떠 있게
+ *  - 항목은 종이처럼 살짝 떠 보이게, 코드 트리 묶음은 카드처럼
+ * 배치(격자)와 기능 코드는 그대로 두고, 이 파일 하나에서 덮어쓴다. main.tsx에서 맨 마지막에 불러온다.
+ */
+
+/* ---------- 글꼴: Pretendard (SIL OFL 1.1, public/fonts/Pretendard-OFL.txt). 인터넷 없이도 보이게 파일로 둔다 ---------- */
+@font-face {
+  font-family: 'Pretendard Variable';
+  font-weight: 45 920;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/PretendardVariable.woff2') format('woff2-variations');
+}
+
+/* ---------- 색·글자 ---------- */
+:root {
+  --chrome: #17171a;
+  --editor: #1d1d21;
+  --raised: #26262b;
+  --field: #2c2c32;
+  --field-hover: #35353c;
+  --hover: #26262b;
+  --active: #8b7bff2e;
+  --on-active: #ffffff;
+  --line: #2a2a30;
+  --line-strong: #3a3a42;
+  --text: #d9d9de;
+  --strong: #f6f6f8;
+  --quiet: #9a9aa5;
+  --faint: #6b6b76;
+  --accent: #8b7bff;
+  --accent-hover: #a194ff;
+  --accent-soft: #8b7bff2e;
+  --link: #a99dff;
+  --status: transparent;
+  --badge: #35353c;
+  --folder: #e0b25c;
+  --script: #8b7bff;
+  --dots: #34343b;
+  --shadow: 0 10px 30px #00000066, 0 1px 3px #00000059;
+  --shadow-soft: 0 1px 2px #00000059, 0 4px 14px #00000040;
+  --radius: 10px;
+  --ui: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Segoe UI', 'Malgun Gothic', sans-serif;
+  font-size: 13.5px;
+  letter-spacing: -0.01em;
+}
+:root[data-theme='light'] {
+  --chrome: #ffffff;
+  --editor: #f6f6f3;
+  --raised: #ffffff;
+  --field: #f3f3f0;
+  --field-hover: #ebebe7;
+  --hover: #f3f3f0;
+  --active: #6b4eff14;
+  --on-active: #2a1a8f;
+  --line: #ebebe7;
+  --line-strong: #dcdcd6;
+  --text: #2d2d32;
+  --strong: #121216;
+  --quiet: #6e6e78;
+  --faint: #a3a3ab;
+  --accent: #6b4eff;
+  --accent-hover: #5a3df0;
+  --accent-soft: #6b4eff1a;
+  --link: #5a3df0;
+  --status: transparent;
+  --badge: #ebebe7;
+  --folder: #c99432;
+  --script: #6b4eff;
+  --dots: #d6d6d0;
+  --shadow: 0 10px 30px #1e1b3a1a, 0 1px 3px #1e1b3a14;
+  --shadow-soft: 0 1px 2px #1e1b3a12, 0 4px 14px #1e1b3a0f;
+}
+
+/* ---------- 큰 틀: 줄 높이를 넉넉하게 ---------- */
+.app {
+  --side: 248px;
+  grid-template-columns: 68px var(--side) minmax(0, 1fr);
+  grid-template-rows: 52px minmax(0, 1fr) auto 26px;
+}
+.app[data-tab='code'] {
+  --side: 360px;
+}
+
+/* ---------- 제목 줄 ---------- */
+.titlebar {
+  grid-template-columns: auto 1fr auto;
+  padding: 0 16px;
+  background: var(--chrome);
+}
+.titlebar h1 {
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.titlebar h1 svg {
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+}
+.titlebar-where {
+  visibility: hidden;
+}
+.people .avatar {
+  width: 28px;
+  height: 28px;
+  margin-left: -6px;
+  font-size: 11px;
+  box-shadow: 0 0 0 2px var(--chrome);
+}
+
+/* ---------- 왼쪽 막대: 아이콘 아래에 이름 ---------- */
+.activity {
+  gap: 6px;
+  padding-top: 10px;
+  background: var(--chrome);
+}
+.activity > button,
+:root[data-theme='light'] .activity > button {
+  width: 52px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--quiet);
+}
+.activity > button[aria-pressed] {
+  flex-direction: column;
+  gap: 3px;
+  height: 56px;
+}
+.activity > button[aria-pressed]::after {
+  content: attr(aria-label);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.activity > button svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.8;
+}
+.activity .settings-toggle,
+:root[data-theme='light'] .activity .settings-toggle {
+  width: 52px;
+  height: 44px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+}
+.activity > button:hover:not(:disabled),
+.activity .settings-toggle:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--strong);
+}
+.activity > button[aria-pressed='true'],
+.activity > button[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: none;
+}
+
+/* ---------- 사이드바 ---------- */
+.sidebar {
+  background: var(--chrome);
+}
+.sidebar > header {
+  height: 48px;
+  padding: 0 10px 0 18px;
+}
+.sidebar h2 {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--quiet);
+}
+.canvas-list ul {
+  padding: 0 10px 12px;
+}
+.canvas-list li {
+  height: 36px;
+  margin-bottom: 2px;
+  padding: 0 6px 0 4px;
+  border-radius: 8px;
+}
+.canvas-list li[data-current] {
+  background: var(--accent-soft);
+  color: var(--on-active);
+}
+.canvas-name,
+:root[data-theme='light'] .canvas-name {
+  gap: 10px;
+  font-size: 13.5px;
+}
+.canvas-list li[data-current] .canvas-name {
+  font-weight: 650;
+}
+.canvas-name svg {
+  width: 26px;
+  height: 26px;
+  padding: 5px;
+  border-radius: 7px;
+  background: #f5c84233;
+  color: #c99432;
+}
+.canvas-list li[data-current] .canvas-name svg {
+  background: var(--accent);
+  color: #fff;
+}
+.canvas-actions {
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.canvas-list li:hover .canvas-actions,
+.canvas-list li:focus-within .canvas-actions {
+  opacity: 1;
+}
+
+/* ---------- 작업 면 머리: 탭 줄은 감추고 경로 줄을 제목처럼 ---------- */
+.editor-tabs {
+  display: none;
+}
+.crumbs {
+  height: 52px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--chrome);
+  font-size: 13px;
+}
+.crumbs b {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--strong);
+}
+.chip,
+:root[data-theme='light'] .chip {
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+/* ---------- 캔버스 ---------- */
+.board .react-flow__attribution {
+  display: none;
+}
+.board .react-flow__controls {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-soft);
+}
+/* 도구 막대: FigJam처럼 아래 가운데에 떠 있게 */
+.toolbar,
+.context-bar {
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--raised);
+  box-shadow: var(--shadow);
+}
+.toolbar {
+  top: auto;
+  bottom: 18px;
+}
+.toolbar > button:not(.icon),
+.tool-with-menu > button {
+  width: 56px;
+  padding: 7px 0 5px;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.toolbar button,
+.context-bar button,
+:root[data-theme='light'] .toolbar button,
+:root[data-theme='light'] .context-bar button {
+  border-radius: 10px;
+}
+.toolbar button svg {
+  width: 20px;
+  height: 20px;
+}
+.toolbar .icon,
+.context-bar .icon {
+  width: 34px;
+  height: 34px;
+}
+.toolbar button[aria-pressed='true'],
+.toolbar button[aria-pressed='true']:hover:not(:disabled),
+.context-bar button[aria-pressed='true'],
+.context-bar button[aria-pressed='true']:hover:not(:disabled),
+.tool-menu button[aria-pressed='true'] {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: none;
+}
+/* 도형 메뉴는 막대가 아래에 있으니 위로 연다 */
+.tool-menu {
+  top: auto;
+  bottom: calc(100% + 10px);
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+.tool-menu button {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+}
+/* 고른 항목 막대는 위로 */
+.context-bar {
+  top: 16px;
+}
+.context-bar .swatch,
+:root[data-theme='light'] .context-bar .swatch {
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--raised);
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+.board-notice {
+  top: 74px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+}
+.board-empty {
+  font-size: 15px;
+  color: var(--quiet);
+}
+
+/* ---------- 기획방 항목: 종이처럼 살짝 떠 있게 ---------- */
+div.it-shape-bg {
+  border: 1px solid #0000001a;
+  box-shadow: 0 1px 2px #00000014, 0 6px 16px #00000014;
+}
+div.it-shape-bg[data-shape='rect'] {
+  border-radius: 6px;
+}
+div.it-shape-bg[data-shape='round'] {
+  border-radius: 18px;
+}
+.it-shape-bg polygon {
+  stroke: #00000026;
+}
+svg.it-shape-bg {
+  filter: drop-shadow(0 4px 8px #00000020);
+}
+.it-shape-text {
+  padding: 12px 14px;
+  color: #1d1d22;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.it-text {
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+.it-img {
+  border-radius: 12px;
+  box-shadow: 0 1px 2px #00000026, 0 8px 22px #00000026;
+}
+.it[data-selected] {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+/* 구역: 회색 덩어리 대신 점선 틀과 알약 모양 이름표 */
+.sec {
+  border: 1.5px dashed color-mix(in srgb, var(--text) 25%, transparent);
+  border-radius: 16px;
+}
+.sec-label {
+  top: -32px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--raised);
+  box-shadow: var(--shadow-soft);
+  font-size: 13px;
+  font-weight: 650;
+}
+/* 코멘트: 말풍선 카드 */
+.cm {
+  padding: 10px 12px 12px;
+  border: 0;
+  border-radius: 4px 16px 16px 16px;
+  box-shadow: 0 1px 2px #0000001f, 0 8px 24px #00000024;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.cm .cm-resolve {
+  border-radius: 999px;
+}
+.cm-input {
+  border-radius: 8px;
+}
+
+/* ---------- 채팅 ---------- */
+.chat {
+  border-top: 1px solid var(--line);
+  background: var(--chrome);
+}
+.chat[data-open] {
+  max-height: 40vh;
+}
+.chat-toggle b {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.chat-toggle em {
+  background: var(--accent);
+}
+.chat-msg {
+  padding: 6px 16px;
+}
+.chat-msg p {
+  display: inline-block;
+  max-width: min(640px, 100%);
+  padding: 6px 11px;
+  border-radius: 4px 14px 14px 14px;
+  background: var(--field);
+  color: var(--strong);
+  line-height: 1.5;
+}
+.chat-msg[data-mine] p {
+  background: var(--accent-soft);
+}
+.chat-form input:not([hidden]) {
+  border-radius: 999px;
+  padding: 7px 14px;
+}
+
+/* ---------- 상태 줄: 파란 띠 대신 조용한 한 줄 ---------- */
+.statusbar {
+  border-top: 1px solid var(--line);
+  background: var(--chrome);
+  color: var(--quiet);
+}
+.statusbar .status-remote {
+  background: transparent;
+  color: var(--ok);
+}
+.statusbar .dot {
+  box-shadow: none;
+}
+.statusbar[data-tone='fail'] {
+  background: var(--danger);
+  color: #fff;
+}
+.statusbar[data-tone='fail'] .status-remote {
+  color: #fff;
+}
+
+/* ---------- 코드 트리 ---------- */
+.tree {
+  padding: 8px 8px 30px;
+}
+.tree-row {
+  height: 30px;
+  border-radius: 8px;
+}
+.tree-row[data-mark='own'] {
+  box-shadow: inset 3px 0 0 var(--mark);
+}
+.tree-icon[data-kind='script'] {
+  color: var(--script);
+}
+.tree-badge {
+  border-radius: 999px;
+}
+.tree-hint {
+  margin: 12px 12px 4px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+}
+.tree-hint[data-picking] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+/* 의미 묶음: Codecks의 덱처럼 카드로 */
+.group {
+  margin: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised);
+  box-shadow: var(--shadow-soft);
+}
+.group-head,
+:root[data-theme='light'] .group-head {
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+.group[data-chosen] {
+  border-color: color-mix(in srgb, var(--mark, var(--accent)) 55%, var(--line));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mark, var(--accent)) 18%, transparent), var(--shadow-soft);
+}
+.groups-empty {
+  margin: 8px 12px;
+  padding: 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+}
+
+/* ---------- 버튼·입력칸 공통 ---------- */
+button {
+  border-radius: 8px;
+}
+button.primary {
+  font-weight: 650;
+}
+input,
+textarea,
+select {
+  border-radius: 8px;
+}
+.name-prompt form {
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
