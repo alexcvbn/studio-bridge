@@ -7,7 +7,7 @@ const PAGE = 200
 const SCRIPTS = new Set(['Script', 'LocalScript', 'ModuleScript'])
 
 type Row =
-  | { kind: 'node'; index: number; depth: number; times: number }
+  | { kind: 'node'; index: number; depth: number; times: number; nth: number }
   | { kind: 'more'; parent: number; depth: number; left: number }
 
 /** 나누지 않은 원본 Studio 트리. 고른 묶음의 폴더는 펼쳐지고 강조된다. 스크립트 이름을 누르면 원문이 열린다. */
@@ -83,7 +83,7 @@ export function TreeView({
             i++
           }
         }
-        out.push({ kind: 'node', index, depth, times })
+        out.push({ kind: 'node', index, depth, times, nth: shown })
         shown++
         if (open.has(tree.paths[index])) walk(tree.children[index], depth + 1, index)
       }
@@ -128,7 +128,7 @@ export function TreeView({
             </button>
           )
         }
-        const { index, depth, times } = row
+        const { index, depth, times, nth } = row
         const [, name, className, lines] = tree.nodes[index]
         const path = tree.paths[index]
         const hasChildren = tree.children[index].length > 0
@@ -145,7 +145,8 @@ export function TreeView({
             aria-expanded={hasChildren ? isOpen : undefined}
             data-mark={inSelected ? (mark.own ? 'own' : 'inside') : undefined}
             data-open={path === openPath || undefined}
-            style={{ paddingLeft: 8 + depth * 18, ['--mark' as string]: mark?.group.color }}
+            // --i: 펼쳤을 때 위에서부터 차례로 나타나게 하는 순서 (12번째부터는 같이)
+            style={{ paddingLeft: 8 + depth * 18, ['--mark' as string]: mark?.group.color, ['--i' as string]: Math.min(nth, 12) }}
           >
             <button
               className="tree-caret"

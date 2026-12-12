@@ -790,7 +790,7 @@ select {
 }
 
 /* ==========================================================================
- * 4차: 경계를 끌어서 크기 조절 (왼쪽 목록, 채팅 높이, 트리와 원문 칸)
+ * 경계를 끌어서 크기 조절 (왼쪽 목록, 채팅 높이, 트리와 원문 칸)
  * 경계(.splitter)는 shared/Splitter.tsx. 두 번 누르면 처음 크기로 돌아간다.
  * ========================================================================== */
 .splitter {
@@ -855,4 +855,191 @@ select {
 @media (max-width: 1180px) {
   .tree-split[data-split] { grid-template-columns: minmax(0, 1fr); }
   .split-source { display: none; }
+}
+
+/* ==========================================================================
+ * 4차: 움직임
+ * 무엇이 어디서 나타났는지 알려 주는 짧은 움직임만 넣는다.
+ * - 시간: 작은 팝업 150ms, 큰 카드·화면 250ms, 버튼 눌림 100ms (Atlassian 디자인 가이드 기준)
+ * - 위치와 투명도만 바꾼다. React Flow가 쓰는 transform과 겹치지 않게
+ *   transform 대신 translate·scale 속성을 쓴다(두 값이 더해진다).
+ * - 사라질 때는 바로 사라진다. 컴퓨터에서 "동작 줄이기"를 켜면 전부 끈다(맨 아래).
+ * ========================================================================== */
+:root {
+  --ease-out: cubic-bezier(0.2, 0.9, 0.3, 1);
+  --ease-pop: cubic-bezier(0.3, 1.3, 0.5, 1); /* 끝에서 아주 살짝 넘쳤다 돌아온다 */
+  --t-fast: 100ms;
+  --t-pop: 150ms;
+  --t-card: 250ms;
+}
+
+@keyframes sb-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sb-rise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+@keyframes sb-drop {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+@keyframes sb-grow {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+@keyframes sb-pop {
+  from {
+    opacity: 0;
+    scale: 0.85;
+  }
+}
+@keyframes sb-from-right {
+  from {
+    opacity: 0;
+    translate: 16px 0;
+  }
+}
+@keyframes sb-from-left {
+  from {
+    opacity: 0;
+    translate: -10px 0;
+  }
+}
+
+/* 1. 메뉴·팝업: 누른 버튼 쪽에서 나온다 */
+.tool-menu {
+  transform-origin: bottom center;
+  animation: sb-rise var(--t-pop) var(--ease-out);
+}
+.context-bar {
+  animation: sb-drop var(--t-pop) var(--ease-out);
+}
+.settings-popup,
+.connection-popup {
+  transform-origin: bottom left;
+  animation: sb-grow var(--t-pop) var(--ease-out);
+}
+
+/* 2. 캔버스에 새로 생긴 항목: 작게 시작해 제자리로. 팀원이 만든 것도 똑같이 보인다 */
+.react-flow__node.it-born > .it {
+  animation: sb-pop var(--t-card) var(--ease-pop);
+}
+/* 같이 보는 사람이 들어오면 위쪽 동그라미가 톡 나타난다 */
+.people .avatar {
+  animation: sb-pop var(--t-card) var(--ease-pop);
+}
+
+/* 3. 채팅: 마지막 메시지만 아래에서 올라온다. 채팅을 처음 열 때 전부 움직이지 않게 */
+.chat-msg:last-child {
+  animation: sb-rise var(--t-card) var(--ease-out);
+}
+.chat[data-open] .chat-log {
+  animation: sb-fade var(--t-card) var(--ease-out);
+}
+
+/* 4. 화면 전환: 기획방 ↔ 코드 트리, 캔버스 바꾸기, 원문 칸 열기 */
+.sidebar {
+  animation: sb-from-left var(--t-card) var(--ease-out);
+}
+.editor {
+  animation: sb-fade var(--t-card) var(--ease-out);
+}
+.editor-body > * {
+  animation: sb-fade 200ms var(--ease-out);
+}
+.source {
+  animation: sb-from-right var(--t-card) var(--ease-out);
+}
+
+/* 5. 버튼: 올리면 색이 부드럽게, 누르면 살짝 들어간다 */
+button {
+  transition:
+    background-color var(--t-fast) ease,
+    color var(--t-fast) ease,
+    border-color var(--t-fast) ease,
+    box-shadow var(--t-fast) ease,
+    scale var(--t-fast) ease;
+}
+.activity > button:active:not(:disabled),
+.toolbar button:active:not(:disabled),
+.context-bar button:active:not(:disabled),
+button.primary:active:not(:disabled) {
+  scale: 0.94;
+}
+.tree-row,
+.canvas-list li,
+.group {
+  transition:
+    background-color 80ms ease,
+    box-shadow var(--t-fast) ease;
+}
+
+/* 6. 펼치기: 안쪽 줄이 위에서부터 차례로 (--i는 TreeView가 준다) */
+.tree-row {
+  animation: sb-fade var(--t-pop) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 12ms);
+}
+.group[data-chosen] > * {
+  animation: sb-drop var(--t-pop) var(--ease-out) backwards;
+}
+.group[data-chosen] > :nth-child(2) {
+  animation-delay: 20ms;
+}
+.group[data-chosen] > :nth-child(3) {
+  animation-delay: 40ms;
+}
+.group[data-chosen] > :nth-child(n + 4) {
+  animation-delay: 60ms;
+}
+
+/* 7. 안내 카드: 처음 한 번 올라오며 뜬다 */
+.name-prompt {
+  animation: sb-fade var(--t-card) ease;
+}
+.name-prompt form {
+  animation: sb-rise 320ms var(--ease-out) 60ms backwards;
+}
+.board-empty,
+.tree-empty,
+.ai,
+.source-note {
+  animation: sb-rise var(--t-card) var(--ease-out);
+}
+.board-empty li {
+  animation: sb-rise var(--t-card) var(--ease-out) backwards;
+}
+.board-empty li:nth-child(1) {
+  animation-delay: 80ms;
+}
+.board-empty li:nth-child(2) {
+  animation-delay: 140ms;
+}
+.board-empty li:nth-child(3) {
+  animation-delay: 200ms;
+}
+
+/* 동작 줄이기를 켠 사람에게는 움직임을 모두 끈다 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
+  .activity > button:active,
+  .toolbar button:active,
+  .context-bar button:active,
+  button.primary:active {
+    scale: none;
+  }
 }
