@@ -7,6 +7,7 @@
 | Studio 플러그인이 보낸 **트리와 스크립트 내용**을 받아 보관 | `app/tree.py` | `/api/projects/studio-bridge/tree…` |
 | 기획방·채팅의 **사진** 보관 | `app/uploads.py` | `/api/projects/studio-bridge/uploads…` |
 | 코드 트리의 **AI 묶기 제안** | `app/grouping.py` | `/api/projects/studio-bridge/tree/groups…` |
+| 코드 트리에서 고른 **스크립트 하나의 원문**(읽기 전용) | `app/tree.py` | `/api/projects/studio-bridge/tree/source/{노드 번호}?sync_id=…` |
 
 캔버스·항목·채팅·묶음은 이 서버가 아니라 동기화 서버(`sync/`)에 있다. 기능·자료·결정을 다루던 API는 없앴다(DB의 옛 표는 지우지 않고 쓰지 않는다).
 

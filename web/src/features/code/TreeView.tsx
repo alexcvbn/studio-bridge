@@ -10,21 +10,25 @@ type Row =
   | { kind: 'node'; index: number; depth: number; times: number }
   | { kind: 'more'; parent: number; depth: number; left: number }
 
-/** 나누지 않은 원본 Studio 트리. 고른 묶음의 폴더는 펼쳐지고 강조된다. */
+/** 나누지 않은 원본 Studio 트리. 고른 묶음의 폴더는 펼쳐지고 강조된다. 스크립트 이름을 누르면 원문이 열린다. */
 export function TreeView({
   tree,
   syncId,
   groups,
   selected,
+  openPath,
   onPut,
   onTake,
+  onOpen,
 }: {
   tree: TreeIndex
   syncId: string
   groups: Group[]
   selected: Group | null
+  openPath: string | null
   onPut: (index: number) => void
   onTake: (path: string) => void
+  onOpen: (path: string) => void
 }) {
   const [open, setOpen] = useState<Set<string>>(() => new Set())
   const [limits, setLimits] = useState<Map<string, number>>(() => new Map())
@@ -131,6 +135,7 @@ export function TreeView({
         const isOpen = open.has(path)
         const mark = tint(index)
         const inSelected = mark && selected && mark.group.id === selected.id
+        const isScript = SCRIPTS.has(className) && typeof lines === 'number'
         const Icon = className === 'Folder' ? Folder : SCRIPTS.has(className) ? FileCode2 : Box
         return (
           <div
@@ -139,6 +144,7 @@ export function TreeView({
             role="treeitem"
             aria-expanded={hasChildren ? isOpen : undefined}
             data-mark={inSelected ? (mark.own ? 'own' : 'inside') : undefined}
+            data-open={path === openPath || undefined}
             style={{ paddingLeft: 8 + depth * 18, ['--mark' as string]: mark?.group.color }}
           >
             <button
@@ -150,9 +156,15 @@ export function TreeView({
               {hasChildren ? isOpen ? <ChevronDown /> : <ChevronRight /> : null}
             </button>
             <Icon className="tree-icon" data-kind={className === 'Folder' ? 'folder' : SCRIPTS.has(className) ? 'script' : undefined} aria-hidden />
-            <span className="tree-name" onClick={() => hasChildren && toggle(path)}>
-              {name}
-            </span>
+            {isScript && times === 1 ? (
+              <button className="tree-name tree-open" title="원문 보기" onClick={() => onOpen(path)}>
+                {name}
+              </button>
+            ) : (
+              <span className="tree-name" onClick={() => hasChildren && toggle(path)}>
+                {name}
+              </span>
+            )}
             {times > 1 && <span className="tree-times">×{times.toLocaleString()}</span>}
             <span className="tree-meta">
               {className !== 'Folder' && className !== name ? className : ''}

@@ -15,6 +15,7 @@ import {
   useGroups,
   type Group,
 } from './groups'
+import { SourceView } from './SourceView'
 import { buildIndex, EMPTY_TREE } from './tree'
 import { fetchLatestSyncId, fetchTree, type StudioTreeData } from './treeApi'
 import { TreeView } from './TreeView'
@@ -154,7 +155,7 @@ function GroupCard({
   )
 }
 
-/** 코드 트리: 왼쪽에 의미 묶음, 오른쪽에 나누지 않은 원본 Studio 트리. 코드 내용은 나오지 않는다. */
+/** 코드 트리: 왼쪽에 의미 묶음, 오른쪽에 나누지 않은 원본 Studio 트리. 스크립트를 누르면 그 하나의 원문을 읽기 전용으로 보여 준다. */
 export function CodeTab({
   groupId,
   onChooseGroup,
@@ -168,6 +169,9 @@ export function CodeTab({
   const [data, setData] = useState<StudioTreeData | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [ai, setAi] = useState(false)
+  // 원문 칸에 연 스크립트. 노드 번호는 동기화마다 바뀌므로 경로로 들고 있는다.
+  const [openPath, setOpenPath] = useState<string | null>(null)
+  const closeSource = useCallback(() => setOpenPath(null), [])
 
   const load = useCallback(async () => {
     try {
@@ -199,6 +203,7 @@ export function CodeTab({
   }, [loadedId, load])
 
   const tree = useMemo(() => (data ? buildIndex(data.nodes) : EMPTY_TREE), [data])
+  const reloadTree = useCallback(() => void load(), [load])
 
   // 새 트리가 오면 이름이 바뀐 폴더를 따라간다.
   const sync = data?.sync ?? null
@@ -214,6 +219,9 @@ export function CodeTab({
   }, [tree, groups])
 
   const chosen = groups.find((g) => g.id === groupId) ?? null
+  // 새 트리에서 같은 경로를 찾는다. 스크립트가 지워졌거나 이름이 바뀌었으면 칸을 닫는다.
+  const openIndex = openPath === null ? undefined : tree.byPath.get(openPath)
+  const sourceOpen = sync !== null && openIndex !== undefined
 
   return (
     <div className="code">
@@ -283,19 +291,26 @@ export function CodeTab({
           sync && (
             <p className="tree-hint">
               <Info aria-hidden />
-              <span>왼쪽에서 묶음을 고르면 그 폴더가 여기에서 펼쳐지고 강조됩니다.</span>
+              <span>왼쪽에서 묶음을 고르면 그 폴더가 여기에서 펼쳐지고 강조됩니다. 스크립트 이름을 누르면 원문이 열립니다.</span>
             </p>
           )
         )}
         {sync ? (
-          <TreeView
-            tree={tree}
-            syncId={sync.sync_id}
-            groups={groups}
-            selected={chosen}
-            onPut={(index) => chosen && addFolder(chosen.id, tree.paths[index], tree.sigs[index])}
-            onTake={(path) => chosen && removeFolder(chosen.id, path)}
-          />
+          <div className="tree-split" data-split={sourceOpen || undefined}>
+            <TreeView
+              tree={tree}
+              syncId={sync.sync_id}
+              groups={groups}
+              selected={chosen}
+              openPath={sourceOpen ? openPath : null}
+              onPut={(index) => chosen && addFolder(chosen.id, tree.paths[index], tree.sigs[index])}
+              onTake={(path) => chosen && removeFolder(chosen.id, path)}
+              onOpen={(path) => setOpenPath(path === openPath ? null : path)}
+            />
+            {sourceOpen && (
+              <SourceView tree={tree} syncId={sync.sync_id} index={openIndex} onClose={closeSource} onStale={reloadTree} />
+            )}
+          </div>
         ) : (
           data && (
             <div className="tree-empty">

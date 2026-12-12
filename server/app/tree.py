@@ -1,7 +1,9 @@
 """Studio 트리 동기화.
 
 플러그인이 Studio 장소의 Explorer 트리 전체를 조각으로 나눠 보내면, 서버가 합쳐서 한 번의 동기화로 저장한다.
-스크립트 원문도 같이 받지만 화면에는 내보내지 않는다. 원문은 AI 묶기 제안(app/grouping.py)만 읽는다.
+스크립트 원문도 같이 받는다. 트리 응답에는 원문을 싣지 않고, 원문은 두 곳에서만 쓴다.
+- AI 묶기 제안(app/grouping.py)
+- 코드 트리에서 스크립트 하나를 눌렀을 때 그 하나만 읽기 전용으로 보여 주기 (GET .../tree/source/{node})
 
 보내는 모양 (POST .../tree/sync, 조각마다 한 번):
     {
@@ -157,7 +159,7 @@ def latest_sync(db: Session, project_id: str) -> TreeSync | None:
 
 
 def sources_of(sync: TreeSync) -> dict[int, str]:
-    """동기화에 딸린 스크립트 원문 {노드 번호: 원문}. 화면용 응답에는 쓰지 않는다."""
+    """동기화에 딸린 스크립트 원문 {노드 번호: 원문}. 트리 응답에는 싣지 않는다."""
     if not sync.sources:
         return {}
     return {int(key): value for key, value in json.loads(sync.sources).items()}
@@ -285,3 +287,39 @@ def list_syncs(
         .order_by(TreeSync.received_at.desc())
     ).all()
     return {"syncs": [meta_of(s) for s in syncs]}
+
+
+@router.get("/source/{node}")
+def read_source(
+    node: int,
+    sync_id: str,
+    project_id: str = Depends(check_project),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """스크립트 하나의 원문. 원문은 가장 최근 동기화에만 남아 있어서, 그 동기화의 노드 번호로만 읽을 수 있다.
+
+    - 화면이 들고 있는 트리가 옛것이면 409 tree_stale을 돌려준다. 화면은 트리를 새로 받아 다시 연다.
+    - 스크립트가 너무 커서 플러그인이 원문을 보내지 않았으면 source가 null이다.
+    """
+    sync = latest_sync(db, project_id)
+    if sync is None or sync.sync_id != sync_id:
+        raise HTTPException(
+            status_code=409,
+            detail=error_detail("tree_stale", "트리가 새로 동기화되었습니다. 트리를 다시 불러온 뒤 열어 주세요."),
+        )
+    nodes = json.loads(sync.nodes)
+    if not 0 <= node < len(nodes) or len(nodes[node]) != 5:
+        raise HTTPException(
+            status_code=404,
+            detail=error_detail("not_script", "그 번호의 노드는 스크립트가 아닙니다."),
+        )
+    _, name, class_name, lines, _ = nodes[node]
+    source = sources_of(sync).get(node)
+    return {
+        "sync_id": sync.sync_id,
+        "node": node,
+        "name": name,
+        "class_name": class_name,
+        "lines": lines,
+        "source": source,
+    }

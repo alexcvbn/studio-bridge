@@ -554,3 +554,237 @@ select {
   border-color: #ffffff14;
   box-shadow: 0 1px 2px #00000066, 0 8px 22px #00000059;
 }
+
+/* ==========================================================================
+ * 3차: 스크립트 원문 보기 (읽기 전용)
+ * 트리 옆에 원문 칸을 붙인다. 화면이 좁으면 아래로 쌓는다.
+ * ========================================================================== */
+.tree-split {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+.tree-split[data-split] {
+  grid-template-columns: minmax(260px, 38%) minmax(0, 1fr);
+}
+.tree-split > .tree {
+  min-height: 0;
+}
+@media (max-width: 1180px) {
+  .tree-split[data-split] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 40%) minmax(0, 1fr);
+  }
+}
+
+/* 스크립트 이름은 눌러서 여는 버튼. 겉모습은 글자 그대로 두고 밑줄만 */
+.tree-row .tree-open,
+:root[data-theme='light'] .tree-row .tree-open {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tree-row .tree-open:hover:not(:disabled) {
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tree-row[data-open] {
+  background: var(--active);
+  color: var(--on-active);
+  box-shadow: inset 3px 0 0 var(--script);
+}
+
+/* 원문 칸: 떠 있는 종이 한 장 */
+.source {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin: 8px 12px 12px 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
+}
+@media (max-width: 1180px) {
+  .source {
+    margin: 4px 12px 12px;
+  }
+}
+.source-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 4px 14px;
+}
+.source-head .tree-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.source-title {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.source-title small {
+  overflow: hidden;
+  color: var(--quiet);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.source-title b {
+  overflow: hidden;
+  color: var(--strong);
+  font-size: 14px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.source-tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--link);
+  font-size: 11px;
+  font-weight: 600;
+}
+.source-tag svg {
+  width: 12px;
+  height: 12px;
+}
+.source-meta {
+  margin: 0;
+  padding: 0 14px 8px 40px;
+  border-bottom: 1px solid var(--line);
+  color: var(--quiet);
+  font-size: 12px;
+}
+.source-note {
+  margin: 16px;
+  padding: 12px 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--quiet);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.source-note p {
+  margin: 0;
+}
+.source-note p + p {
+  margin-top: 4px;
+}
+.source-note[data-tone='fail'] {
+  border-color: #d64545;
+  color: #d64545;
+}
+
+/* 원문 본문: 줄 번호 + 고정폭 글꼴 */
+.source-code {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 10px 0 24px;
+  overflow: auto;
+  background: var(--editor);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+  tab-size: 4;
+}
+.source-code:focus-visible {
+  outline-offset: -2px;
+}
+.source-code code {
+  display: block;
+  min-width: max-content;
+}
+.source-line {
+  display: flex;
+}
+.source-line:hover {
+  background: var(--hover);
+}
+.source-no {
+  position: sticky;
+  left: 0;
+  flex: none;
+  width: 52px;
+  padding-right: 14px;
+  background: var(--editor);
+  color: var(--faint);
+  text-align: right;
+  user-select: none;
+}
+.source-line:hover .source-no {
+  background: var(--hover);
+  color: var(--quiet);
+}
+.source-text {
+  padding-right: 24px;
+  white-space: pre;
+}
+
+/* 글자 색: 밝은 쪽 */
+.tok-keyword {
+  color: #8a3ffc;
+  font-weight: 600;
+}
+.tok-builtin {
+  color: #0a7f8f;
+}
+.tok-func {
+  color: #2f5bd3;
+}
+.tok-string {
+  color: #1a7f37;
+}
+.tok-number {
+  color: #b35900;
+}
+.tok-comment {
+  color: var(--faint);
+  font-style: italic;
+}
+/* 어두운 쪽 */
+:root:not([data-theme='light']) .tok-keyword {
+  color: #b9a8ff;
+}
+:root:not([data-theme='light']) .tok-builtin {
+  color: #5fd4d4;
+}
+:root:not([data-theme='light']) .tok-func {
+  color: #8ab4ff;
+}
+:root:not([data-theme='light']) .tok-string {
+  color: #8fd18f;
+}
+:root:not([data-theme='light']) .tok-number {
+  color: #ffb26b;
+}
+/* 원문 칸 안의 code는 글자 사이 회색 띠(공통 code 모양)를 없앤다 */
+.source-code code {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  font-size: inherit;
+}
