@@ -1600,3 +1600,109 @@ button.primary:active:not(:disabled) {
     translate: none;
   }
 }
+
+/* ==========================================================================
+ * 9차: 움직임을 새 분위기에 맞게 더 느리고 부드럽게
+ *  - 4차의 7곳은 그대로 두고, 시간·곡선 토큰과 움직이는 거리만 줄인다
+ *  - 튀는 느낌(살짝 넘쳤다 돌아오기)은 거의 없애고, 천천히 멈추는 곡선으로
+ *  - 같은 이름의 @keyframes는 뒤에 쓴 것이 이기므로 여기서 다시 정의한다
+ * ========================================================================== */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1); /* 빠르게 나와서 아주 천천히 멈춘다 */
+  --ease-pop: cubic-bezier(0.34, 1.12, 0.64, 1); /* 넘치는 정도를 4차보다 줄임 */
+  --t-fast: 140ms;
+  --t-pop: 200ms;
+  --t-card: 320ms;
+}
+
+/* 움직이는 거리를 4차보다 짧게: 크게 날아오기보다 제자리에서 스며들게 */
+@keyframes sb-rise {
+  from {
+    opacity: 0;
+    translate: 0 5px;
+  }
+}
+@keyframes sb-drop {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+@keyframes sb-grow {
+  from {
+    opacity: 0;
+    scale: 0.985;
+  }
+}
+@keyframes sb-pop {
+  from {
+    opacity: 0;
+    scale: 0.93;
+  }
+}
+@keyframes sb-from-right {
+  from {
+    opacity: 0;
+    translate: 8px 0;
+  }
+}
+@keyframes sb-from-left {
+  from {
+    opacity: 0;
+    translate: -6px 0;
+  }
+}
+
+/* 버튼을 누를 때 덜 꺼지게 */
+.activity > button:active:not(:disabled),
+.toolbar button:active:not(:disabled),
+.context-bar button:active:not(:disabled),
+button.primary:active:not(:disabled) {
+  scale: 0.97;
+}
+
+/* 트리 줄이 차례로 나타나는 간격을 조금 넓혀 물결처럼 */
+.tree-row {
+  animation-delay: calc(var(--i, 0) * 16ms);
+}
+
+/* 빈 캔버스 인사: 제목 → 설명 → 칩 순서로 천천히 */
+.board-empty h3 {
+  animation: sb-rise 420ms var(--ease-out) backwards;
+}
+.board-empty p {
+  animation: sb-rise 420ms var(--ease-out) 60ms backwards;
+}
+.board-empty li:nth-child(1) {
+  animation-delay: 120ms;
+}
+.board-empty li:nth-child(2) {
+  animation-delay: 170ms;
+}
+.board-empty li:nth-child(3) {
+  animation-delay: 220ms;
+}
+.board-empty small {
+  animation: sb-fade 420ms ease 300ms backwards;
+}
+
+/* 채팅 입력 상자는 펼칠 때 아래에서 살짝 */
+.chat[data-open] .chat-form {
+  animation: sb-rise var(--t-card) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-empty h3,
+  .board-empty p,
+  .board-empty small,
+  .chat[data-open] .chat-form {
+    animation: none;
+  }
+  /* 4차의 같은 줄은 :not(:disabled)가 빠져 우선순위에서 졌다. 여기서 같이 바로잡는다 */
+  .activity > button:active:not(:disabled),
+  .toolbar button:active:not(:disabled),
+  .context-bar button:active:not(:disabled),
+  button.primary:active:not(:disabled) {
+    scale: none;
+  }
+}
