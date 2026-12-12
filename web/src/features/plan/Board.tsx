@@ -81,7 +81,10 @@ const SHAPES: { kind: Shape; label: string; icon: typeof Square }[] = [
   { kind: 'diamond', label: '마름모', icon: Diamond },
 ]
 
-function toNodes(prev: ItemNodeType[], items: Item[], dragging: Set<string>): ItemNodeType[] {
+// 캔버스를 연 직후 한꺼번에 들어오는 항목은 그냥 두고, 그 뒤에 새로 생긴 항목만 나타나는 효과를 준다.
+const BORN_AFTER_MS = 800
+
+function toNodes(prev: ItemNodeType[], items: Item[], dragging: Set<string>, fresh = false): ItemNodeType[] {
   const old = new Map(prev.map((n) => [n.id, n]))
   return items
     .filter((item) => item.type !== 'arrow')
@@ -92,6 +95,8 @@ function toNodes(prev: ItemNodeType[], items: Item[], dragging: Set<string>): It
       return {
         ...(before ? { selected: before.selected, measured: before.measured, dragging: before.dragging } : {}),
         id: item.id,
+        // 내가 만들었든 팀원이 만들었든, 새로 생긴 항목에 표시를 단다. (board-theme.css의 it-born)
+        className: before ? before.className : fresh ? 'it-born' : undefined,
         type: 'item' as const,
         // 내가 끌고 있는 항목은 내 손의 위치가 우선이다.
         position: before && dragging.has(item.id) ? before.position : { x: item.x, y: item.y },
@@ -170,7 +175,9 @@ function BoardInner({ canvasId }: { canvasId: string }) {
   const undoState = useUndoState()
 
   useEffect(() => {
-    const sync = () => setNodes((prev) => toNodes(prev, itemsOf(canvasId), dragging.current))
+    const openedAt = Date.now()
+    const sync = () =>
+      setNodes((prev) => toNodes(prev, itemsOf(canvasId), dragging.current, Date.now() - openedAt > BORN_AFTER_MS))
     const off = subscribeItems(sync)
     // 화면을 그린 직후와 구독 사이에 온 변경을 놓치지 않게 한 번 더 맞춘다.
     const timer = setTimeout(sync, 0)
@@ -758,7 +765,7 @@ function BoardInner({ canvasId }: { canvasId: string }) {
           </p>
         )}
         {items.length === 0 && tool === 'select' && (
-          <p className="board-empty">위의 도구를 골라 캔버스를 눌러 보세요. 사진은 끌어다 놓거나 붙여 넣어도 됩니다.</p>
+          <p className="board-empty">아래 도구를 골라 캔버스를 눌러 보세요. 사진은 끌어다 놓거나 붙여 넣어도 됩니다.</p>
         )}
       </div>
     </BoardContext.Provider>

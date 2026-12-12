@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ArrowDown, ArrowUp, ChevronRight, FolderTree, Pencil, Plus, StickyNote, Trash2 } from 'lucide-react'
+import { Splitter } from '../../shared/Splitter'
 import { useSynced } from '../../shared/sync'
 import { usePeers } from '../../shared/me'
 import { deleteChatOf } from '../chat/chatStore'
@@ -104,6 +105,17 @@ export function PlanTab({
           })}
         </ul>
       </aside>
+      <Splitter
+        className="split-side"
+        axis="x"
+        label="왼쪽 목록 너비"
+        storageKey="side.plan"
+        cssVar="--side"
+        target={() => document.querySelector<HTMLElement>('.app')}
+        measure={() => document.querySelector('.sidebar')?.getBoundingClientRect().width ?? 0}
+        min={180}
+        max={() => Math.min(520, window.innerWidth * 0.45)}
+      />
 
       <section className="editor plan-main">
         {current ? (

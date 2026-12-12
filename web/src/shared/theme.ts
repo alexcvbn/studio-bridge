@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-/** 화면 테마. 어두운 쪽이 기본이고, 고른 값은 이 브라우저에만 기억한다. */
+/** 화면 테마. 밝은 쪽이 기본이고, 고른 값은 이 브라우저에만 기억한다. */
 export type Theme = 'dark' | 'light'
 
 const KEY = 'studio-bridge.theme'
@@ -8,9 +8,9 @@ const listeners = new Set<() => void>()
 
 function read(): Theme {
   try {
-    return localStorage.getItem(KEY) === 'light' ? 'light' : 'dark'
+    return localStorage.getItem(KEY) === 'dark' ? 'dark' : 'light'
   } catch {
-    return 'dark'
+    return 'light'
   }
 }
 
