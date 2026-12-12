@@ -1309,3 +1309,170 @@ button.primary:active:not(:disabled) {
 ::selection {
   background: var(--accent-soft);
 }
+
+/* ==========================================================================
+ * 7차: 채팅을 주인공으로 (Claude 앱 입력창 느낌)
+ *  - 입력칸은 크고 둥근 상자 하나. 사진 버튼과 동그란 보내기 버튼이 상자 안에 들어간다
+ *  - Enter로 보내고 Shift+Enter로 줄을 바꾼다 (ChatStrip.tsx)
+ *  - 남의 메시지는 말풍선 없이 문단처럼, 내 메시지만 옅은 상자에 담는다
+ * ========================================================================== */
+
+/* ---------- 입력 상자 ---------- */
+.chat-form {
+  align-items: flex-end;
+  gap: 4px;
+  padding: 4px 4px 4px 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--raised);
+  transition:
+    border-color var(--t-fast, 120ms) ease,
+    box-shadow var(--t-fast, 120ms) ease;
+}
+.chat-form:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--line-strong));
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+/* 펼쳤을 때는 가운데에 넓게 떠 있는 상자 */
+.chat[data-open] .chat-form {
+  width: min(760px, calc(100% - 28px));
+  margin: 2px auto 12px;
+  padding: 6px 6px 6px 8px;
+  border-top: 1px solid var(--line-strong);
+  border-radius: 20px;
+  box-shadow: var(--shadow-soft);
+}
+.chat[data-open] .chat-form:focus-within {
+  box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-soft);
+}
+/* 접었을 때는 한 줄짜리 작은 상자 */
+.chat:not([data-open]) .chat-form {
+  margin: 5px 0;
+}
+.chat-form textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 132px; /* 다섯 줄쯤 */
+  padding: 5px 4px;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--strong);
+  font-size: 14px;
+  line-height: 1.55;
+  resize: none;
+}
+.chat:not([data-open]) .chat-form textarea {
+  max-height: 30px;
+  padding: 3px 4px;
+  overflow: hidden;
+  font-size: 13px;
+}
+.chat-form textarea:focus-visible {
+  outline: none; /* 상자 전체 테두리가 대신 보여 준다 */
+}
+.chat-form .icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--quiet);
+}
+.chat-form .icon:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+.chat:not([data-open]) .chat-form .icon,
+.chat:not([data-open]) .chat-send {
+  width: 26px;
+  height: 26px;
+}
+.chat-send,
+:root[data-theme='light'] .chat-send {
+  flex: none;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+}
+.chat-send svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.4;
+}
+/* 쓸 글이 없을 때는 흐린 회색 동그라미 */
+.chat-send:disabled,
+:root[data-theme='light'] .chat-send:disabled {
+  background: var(--field-hover);
+  color: var(--faint);
+  opacity: 1;
+}
+
+/* ---------- 메시지: 문단처럼 읽히게 ---------- */
+.chat-log {
+  padding: 12px 0 8px;
+}
+.chat-empty {
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: 10px 14px;
+  color: var(--quiet);
+  font-family: var(--serif);
+  font-size: 14px;
+}
+.chat-msg {
+  width: min(760px, 100%);
+  margin: 0 auto;
+  gap: 10px;
+  padding: 8px 14px;
+}
+.chat-msg[data-cont] {
+  padding-top: 0;
+}
+.chat-msg .avatar {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  font-size: 9px;
+}
+.chat-msg header {
+  gap: 8px;
+  margin-bottom: 2px;
+}
+.chat-msg header b {
+  font-size: 13px;
+}
+.chat-msg time {
+  color: var(--faint);
+}
+.chat-msg p {
+  display: block;
+  max-width: none;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.65;
+}
+/* 내 메시지만 옅은 상자에 */
+.chat-msg[data-mine] p {
+  display: inline-block;
+  max-width: min(620px, 100%);
+  padding: 7px 13px;
+  border-radius: 14px;
+  background: var(--field);
+  color: var(--strong);
+}
+.chat-img {
+  border-radius: 10px;
+}
+/* Shift+Enter로 바꾼 줄이 메시지에서도 그대로 보이게 */
+.chat-msg p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
