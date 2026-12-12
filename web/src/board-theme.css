@@ -1228,67 +1228,13 @@ button.primary:active:not(:disabled) {
 }
 
 /* ==========================================================================
- * 6차: 따뜻한 색과 제목 글꼴 (Claude 앱 같은 차분한 느낌)
- *  - 차가운 흰색·보라 대신 크림색 바탕, 짙은 갈색 글자, 주황빛 포인트 하나
+ * 6차: 제목 글꼴
  *  - 제목만 세리프체(Noto Serif KR), 본문은 그대로 Pretendard
- *  - 로고·이름·전용 글꼴은 따라 하지 않고 분위기만 맞춘다
- * 앞에서 만든 규칙은 거의 다 색 토큰을 쓰니까, 여기서는 토큰 값만 바꾼다.
+ *  - 한때 크림·주황 색으로 바꿨다가 너무 다른 앱 같아서 앞의 밝은 보라 색으로 되돌렸다
  * ========================================================================== */
 :root {
-  /* 어두운 테마: 푸른 기 없는 따뜻한 짙은 회색 */
-  --chrome: #1f1e1b;
-  --editor: #262521;
-  --raised: #2f2d29;
-  --field: #34322d;
-  --field-hover: #3d3a34;
-  --hover: #2f2d29;
-  --active: #e0845f2b;
-  --on-active: #ffffff;
-  --line: #34322c;
-  --line-strong: #45423a;
-  --text: #e5e1d6;
-  --strong: #faf8f2;
-  --quiet: #a9a394;
-  --faint: #78735f;
-  --accent: #e0845f;
-  --accent-hover: #ea9677;
-  --accent-soft: #e0845f2b;
-  --link: #eb9b7c;
-  --badge: #3d3a34;
-  --folder: #d9a85a;
-  --script: #e0845f;
-  --dots: #3a3832;
-  --shadow: 0 10px 30px #0000005c, 0 1px 3px #0000004d;
-  --shadow-soft: 0 1px 2px #0000004d, 0 4px 14px #00000038;
+  /* 색은 앞의 밝은 보라 테마 그대로 두고, 제목 글꼴만 더한다 (크림·주황 색은 되돌림) */
   --serif: 'Noto Serif KR', 'AppleMyungjo', 'Batang', Georgia, serif;
-}
-:root[data-theme='light'] {
-  /* 밝은 테마: 크림색 바탕 + 테라코타 포인트 (흰 글자와 대비 4.98:1) */
-  --chrome: #faf9f5;
-  --editor: #f5f3ec;
-  --raised: #fffefb;
-  --field: #f0ede4;
-  --field-hover: #e8e4d9;
-  --hover: #efebe1;
-  --active: #b4532f17;
-  --on-active: #8a3b1f;
-  --line: #e6e1d4;
-  --line-strong: #d6cfbf;
-  --text: #3d3929;
-  --strong: #1f1e1a;
-  --quiet: #75705f;
-  --faint: #a8a290;
-  --accent: #b4532f;
-  --accent-hover: #9e4628;
-  --accent-soft: #b4532f1a;
-  --link: #a34a2a;
-  --badge: #e8e4d9;
-  --folder: #b8862f;
-  --script: #b4532f;
-  --dots: #ddd7c8;
-  /* 그림자도 푸른 회색 대신 갈색 기로 옅게 */
-  --shadow: 0 10px 30px #3d2e1a17, 0 1px 3px #3d2e1a12;
-  --shadow-soft: 0 1px 2px #3d2e1a10, 0 4px 14px #3d2e1a0c;
 }
 
 /* 제목만 세리프체로. 굵기는 600 하나만 불러왔으니 600으로 맞춘다 */
