@@ -1226,3 +1226,429 @@ button.primary:active:not(:disabled) {
     translate: none;
   }
 }
+
+/* ==========================================================================
+ * 6차: 제목 글꼴
+ *  - 제목만 세리프체(Noto Serif KR), 본문은 그대로 Pretendard
+ *  - 한때 크림·주황 색으로 바꿨다가 너무 다른 앱 같아서 앞의 밝은 보라 색으로 되돌렸다
+ * ========================================================================== */
+:root {
+  /* 색은 앞의 밝은 보라 테마 그대로 두고, 제목 글꼴만 더한다 (크림·주황 색은 되돌림) */
+  --serif: 'Noto Serif KR', 'AppleMyungjo', 'Batang', Georgia, serif;
+}
+
+/* 제목만 세리프체로. 굵기는 600 하나만 불러왔으니 600으로 맞춘다 */
+.side-brand b,
+.name-prompt h2,
+.board-empty h3,
+.settings-head h3,
+.ai h3 {
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.side-brand b {
+  font-size: 17px;
+}
+
+/* 글자 고르기(드래그) 색도 포인트 색 기준으로 */
+::selection {
+  background: var(--accent-soft);
+}
+
+/* ==========================================================================
+ * 7차: 채팅을 주인공으로 (Claude 앱 입력창 느낌)
+ *  - 입력칸은 크고 둥근 상자 하나. 사진 버튼과 동그란 보내기 버튼이 상자 안에 들어간다
+ *  - Enter로 보내고 Shift+Enter로 줄을 바꾼다 (ChatStrip.tsx)
+ *  - 남의 메시지는 말풍선 없이 문단처럼, 내 메시지만 옅은 상자에 담는다
+ * ========================================================================== */
+
+/* ---------- 입력 상자 ---------- */
+.chat-form {
+  align-items: flex-end;
+  gap: 4px;
+  padding: 4px 4px 4px 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--raised);
+  transition:
+    border-color var(--t-fast, 120ms) ease,
+    box-shadow var(--t-fast, 120ms) ease;
+}
+.chat-form:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--line-strong));
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+/* 펼쳤을 때는 가운데에 넓게 떠 있는 상자 */
+.chat[data-open] .chat-form {
+  width: min(760px, calc(100% - 28px));
+  margin: 2px auto 12px;
+  padding: 6px 6px 6px 8px;
+  border-top: 1px solid var(--line-strong);
+  border-radius: 20px;
+  box-shadow: var(--shadow-soft);
+}
+.chat[data-open] .chat-form:focus-within {
+  box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-soft);
+}
+/* 접었을 때는 한 줄짜리 작은 상자 */
+.chat:not([data-open]) .chat-form {
+  margin: 5px 0;
+}
+.chat-form textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 132px; /* 다섯 줄쯤 */
+  padding: 5px 4px;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--strong);
+  font-size: 14px;
+  line-height: 1.55;
+  resize: none;
+}
+.chat:not([data-open]) .chat-form textarea {
+  max-height: 30px;
+  padding: 3px 4px;
+  overflow: hidden;
+  font-size: 13px;
+}
+.chat-form textarea:focus-visible {
+  outline: none; /* 상자 전체 테두리가 대신 보여 준다 */
+}
+.chat-form .icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--quiet);
+}
+.chat-form .icon:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+.chat:not([data-open]) .chat-form .icon,
+.chat:not([data-open]) .chat-send {
+  width: 26px;
+  height: 26px;
+}
+.chat-send,
+:root[data-theme='light'] .chat-send {
+  flex: none;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+}
+.chat-send svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.4;
+}
+/* 쓸 글이 없을 때는 흐린 회색 동그라미 */
+.chat-send:disabled,
+:root[data-theme='light'] .chat-send:disabled {
+  background: var(--field-hover);
+  color: var(--faint);
+  opacity: 1;
+}
+
+/* ---------- 메시지: 문단처럼 읽히게 ---------- */
+.chat-log {
+  padding: 12px 0 8px;
+}
+.chat-empty {
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: 10px 14px;
+  color: var(--quiet);
+  font-family: var(--serif);
+  font-size: 14px;
+}
+.chat-msg {
+  width: min(760px, 100%);
+  margin: 0 auto;
+  gap: 10px;
+  padding: 8px 14px;
+}
+.chat-msg[data-cont] {
+  padding-top: 0;
+}
+.chat-msg .avatar {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  font-size: 9px;
+}
+.chat-msg header {
+  gap: 8px;
+  margin-bottom: 2px;
+}
+.chat-msg header b {
+  font-size: 13px;
+}
+.chat-msg time {
+  color: var(--faint);
+}
+.chat-msg p {
+  display: block;
+  max-width: none;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.65;
+}
+/* 내 메시지만 옅은 상자에 */
+.chat-msg[data-mine] p {
+  display: inline-block;
+  max-width: min(620px, 100%);
+  padding: 7px 13px;
+  border-radius: 14px;
+  background: var(--field);
+  color: var(--strong);
+}
+.chat-img {
+  border-radius: 10px;
+}
+/* Shift+Enter로 바꾼 줄이 메시지에서도 그대로 보이게 */
+.chat-msg p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================================================
+ * 8차: Claude Duet식 빈 화면과 카드
+ *  - 빈 캔버스: 카드 상자 없이 큰 제목 한 줄 + 누르면 도구가 골라지는 제안 칩
+ *  - 코드 탭의 카드(묶음·AI 정리·빈 트리 안내)를 같은 모양으로 맞춘다
+ * ========================================================================== */
+
+/* ---------- 빈 캔버스: 인사 한 줄 + 제안 칩 ---------- */
+.board-empty {
+  width: min(560px, calc(100% - 40px));
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: center;
+}
+.board-empty h3 {
+  margin-bottom: 8px;
+  color: var(--strong);
+  font-size: 28px;
+  letter-spacing: -0.02em;
+}
+.board-empty p {
+  margin-bottom: 20px;
+  color: var(--quiet);
+  font-size: 14px;
+}
+.board-empty ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.board-empty li {
+  display: block;
+}
+.board-empty li button {
+  gap: 7px;
+  height: 36px;
+  padding: 0 15px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--text);
+  font-size: 13.5px;
+  box-shadow: var(--shadow-soft);
+  pointer-events: auto; /* 바깥 상자는 캔버스 클릭을 막지 않게 none이다 */
+  transition:
+    border-color var(--t-fast, 120ms) ease,
+    background-color var(--t-fast, 120ms) ease,
+    translate var(--t-fast, 120ms) var(--ease-out, ease);
+}
+.board-empty li button:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line-strong));
+  background: var(--hover);
+  translate: 0 -1px;
+}
+.board-empty li svg,
+.board-empty li button svg {
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--accent);
+}
+.board-empty small {
+  color: var(--faint);
+  font-size: 12px;
+}
+
+/* ---------- 코드 탭 카드: 모두 같은 모양 ---------- */
+.group,
+.ai,
+.tree-empty,
+.groups-empty {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--raised);
+}
+.group,
+.ai {
+  box-shadow: var(--shadow-soft);
+}
+.ai {
+  margin: 4px 10px 10px;
+  padding: 14px 16px 16px;
+}
+/* 안내 카드는 그림자 없이 조용하게 */
+.tree-empty,
+.groups-empty {
+  box-shadow: none;
+  color: var(--quiet);
+}
+.groups-empty {
+  margin: 8px 10px;
+  padding: 14px 16px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.tree-empty b {
+  color: var(--strong);
+}
+/* 묶음 이름은 카드 제목이라 세리프체로 */
+.group-head b {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 14.5px;
+}
+.group-head:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-empty li button {
+    transition: none;
+  }
+  .board-empty li button:hover {
+    translate: none;
+  }
+}
+
+/* ==========================================================================
+ * 9차: 움직임을 새 분위기에 맞게 더 느리고 부드럽게
+ *  - 4차의 7곳은 그대로 두고, 시간·곡선 토큰과 움직이는 거리만 줄인다
+ *  - 튀는 느낌(살짝 넘쳤다 돌아오기)은 거의 없애고, 천천히 멈추는 곡선으로
+ *  - 같은 이름의 @keyframes는 뒤에 쓴 것이 이기므로 여기서 다시 정의한다
+ * ========================================================================== */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1); /* 빠르게 나와서 아주 천천히 멈춘다 */
+  --ease-pop: cubic-bezier(0.34, 1.12, 0.64, 1); /* 넘치는 정도를 4차보다 줄임 */
+  --t-fast: 140ms;
+  --t-pop: 200ms;
+  --t-card: 320ms;
+}
+
+/* 움직이는 거리를 4차보다 짧게: 크게 날아오기보다 제자리에서 스며들게 */
+@keyframes sb-rise {
+  from {
+    opacity: 0;
+    translate: 0 5px;
+  }
+}
+@keyframes sb-drop {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+@keyframes sb-grow {
+  from {
+    opacity: 0;
+    scale: 0.985;
+  }
+}
+@keyframes sb-pop {
+  from {
+    opacity: 0;
+    scale: 0.93;
+  }
+}
+@keyframes sb-from-right {
+  from {
+    opacity: 0;
+    translate: 8px 0;
+  }
+}
+@keyframes sb-from-left {
+  from {
+    opacity: 0;
+    translate: -6px 0;
+  }
+}
+
+/* 버튼을 누를 때 덜 꺼지게 */
+.activity > button:active:not(:disabled),
+.toolbar button:active:not(:disabled),
+.context-bar button:active:not(:disabled),
+button.primary:active:not(:disabled) {
+  scale: 0.97;
+}
+
+/* 트리 줄이 차례로 나타나는 간격을 조금 넓혀 물결처럼 */
+.tree-row {
+  animation-delay: calc(var(--i, 0) * 16ms);
+}
+
+/* 빈 캔버스 인사: 제목 → 설명 → 칩 순서로 천천히 */
+.board-empty h3 {
+  animation: sb-rise 420ms var(--ease-out) backwards;
+}
+.board-empty p {
+  animation: sb-rise 420ms var(--ease-out) 60ms backwards;
+}
+.board-empty li:nth-child(1) {
+  animation-delay: 120ms;
+}
+.board-empty li:nth-child(2) {
+  animation-delay: 170ms;
+}
+.board-empty li:nth-child(3) {
+  animation-delay: 220ms;
+}
+.board-empty small {
+  animation: sb-fade 420ms ease 300ms backwards;
+}
+
+/* 채팅 입력 상자는 펼칠 때 아래에서 살짝 */
+.chat[data-open] .chat-form {
+  animation: sb-rise var(--t-card) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-empty h3,
+  .board-empty p,
+  .board-empty small,
+  .chat[data-open] .chat-form {
+    animation: none;
+  }
+  /* 4차의 같은 줄은 :not(:disabled)가 빠져 우선순위에서 졌다. 여기서 같이 바로잡는다 */
+  .activity > button:active:not(:disabled),
+  .toolbar button:active:not(:disabled),
+  .context-bar button:active:not(:disabled),
+  button.primary:active:not(:disabled) {
+    scale: none;
+  }
+}

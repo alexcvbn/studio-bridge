@@ -765,7 +765,29 @@ function BoardInner({ canvasId }: { canvasId: string }) {
           </p>
         )}
         {items.length === 0 && tool === 'select' && (
-          <p className="board-empty">아래 도구를 골라 캔버스를 눌러 보세요. 사진은 끌어다 놓거나 붙여 넣어도 됩니다.</p>
+          <div className="board-empty">
+            <h3>어떤 판부터 짜 볼까요?</h3>
+            <p>하나를 고른 뒤 빈 곳을 누르면 바로 시작돼요.</p>
+            {/* 누르면 그 도구가 골라진다. 도구가 바뀌면 이 안내는 사라진다 */}
+            <ul>
+              <li>
+                <button type="button" onClick={() => pickTool('section')}>
+                  <Frame aria-hidden /> 구역으로 큰 틀 나누기
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => pickTool('shape')}>
+                  <Square aria-hidden /> 도형에 아이디어 적기
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => pickTool('comment')}>
+                  <MessageSquare aria-hidden /> 코멘트 남기기
+                </button>
+              </li>
+            </ul>
+            <small>사진은 끌어다 놓거나 붙여 넣어도 돼요.</small>
+          </div>
         )}
       </div>
     </BoardContext.Provider>

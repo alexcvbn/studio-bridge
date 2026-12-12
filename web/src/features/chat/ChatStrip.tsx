@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, ChevronUp, ImagePlus, MessagesSquare, Send, SquareArrowOutUpRight } from 'lucide-react'
+import { ArrowUp, ChevronDown, ChevronUp, ImagePlus, MessagesSquare, SquareArrowOutUpRight } from 'lucide-react'
 import { AuthedImage } from '../../shared/AuthedImage'
 import { Splitter } from '../../shared/Splitter'
 import { initials, timeText, useMe } from '../../shared/me'
@@ -22,7 +22,16 @@ export function ChatStrip({ canvasId, canvasName }: { canvasId: string; canvasNa
   const [raised, setRaised] = useState<string | null>(null)
   const log = useRef<HTMLDivElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  const box = useRef<HTMLTextAreaElement>(null)
   const last = messages.at(-1)
+
+  // 글이 길어지면 입력칸이 늘어난다 (최대 높이는 CSS에서 막는다)
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight}px`
+  }, [text, open])
 
   // 펼쳐 둔 동안에는 새 메시지가 오면 맨 아래로 내리고 읽은 것으로 친다.
   useEffect(() => {
@@ -32,6 +41,7 @@ export function ChatStrip({ canvasId, canvasName }: { canvasId: string; canvasNa
   }, [open, last, canvasId])
 
   const send = () => {
+    if (text.trim() === '' || busy) return
     sendMessage(canvasId, text)
     setText('')
     setOpen(true)
@@ -129,12 +139,20 @@ export function ChatStrip({ canvasId, canvasName }: { canvasId: string; canvasNa
         <button type="button" className="icon" title="사진 보내기 (붙여넣기도 됩니다)" aria-label="사진 보내기" disabled={busy} onClick={() => fileInput.current?.click()}>
           <ImagePlus />
         </button>
-        <input
+        <textarea
+          ref={box}
+          rows={1}
           value={text}
-          placeholder={busy ? '사진을 올리는 중…' : '메시지 입력'}
+          placeholder={busy ? '사진을 올리는 중…' : '메시지 입력 (줄바꿈은 Shift+Enter)'}
           maxLength={2000}
           aria-label="메시지"
           onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter는 보내기. 한글 조합 중에 누른 Enter는 글자 확정이라 보내지 않는다 (229는 Safari의 조합 중 신호)
+            if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing || e.keyCode === 229) return
+            e.preventDefault()
+            send()
+          }}
           onPaste={(e) => {
             const images = imagesFrom(e.clipboardData)
             if (images.length === 0) return
@@ -142,8 +160,8 @@ export function ChatStrip({ canvasId, canvasName }: { canvasId: string; canvasNa
             void sendImages(images)
           }}
         />
-        <button type="submit" className="primary" disabled={text.trim() === '' || busy}>
-          <Send /> 보내기
+        <button type="submit" className="primary chat-send" title="보내기 (Enter)" aria-label="보내기" disabled={text.trim() === '' || busy}>
+          <ArrowUp />
         </button>
         <input
           ref={fileInput}
