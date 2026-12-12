@@ -810,10 +810,13 @@ select {
 .splitter[data-axis='y'] { cursor: row-resize; }
 .splitter[data-axis='x']::after { top: 0; bottom: 0; left: 50%; width: 3px; transform: translateX(-50%); }
 .splitter[data-axis='y']::after { left: 0; right: 0; top: 50%; height: 3px; transform: translateY(-50%); }
+/* 강조색 대신 바탕보다 살짝 진한 선 */
 .splitter:hover::after,
-.splitter:focus-visible::after,
+.splitter:focus-visible::after {
+  background: color-mix(in srgb, var(--text) 16%, transparent);
+}
 :root[data-resizing] .splitter::after {
-  background: var(--accent);
+  background: color-mix(in srgb, var(--text) 26%, transparent);
 }
 .splitter:focus-visible { outline: none; }
 /* 끄는 동안에는 글자 선택과 다른 요소의 마우스 반응을 막는다 */
