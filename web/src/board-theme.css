@@ -788,3 +788,68 @@ select {
   color: var(--text);
   font-size: inherit;
 }
+
+/* ==========================================================================
+ * 4차: 경계를 끌어서 크기 조절 (왼쪽 목록, 채팅 높이, 트리와 원문 칸)
+ * 경계(.splitter)는 shared/Splitter.tsx. 두 번 누르면 처음 크기로 돌아간다.
+ * ========================================================================== */
+.splitter {
+  position: relative;
+  z-index: 30;
+  flex: none;
+  touch-action: none;
+}
+.splitter::after {
+  content: '';
+  position: absolute;
+  border-radius: 999px;
+  background: transparent;
+  transition: background 0.12s;
+}
+.splitter[data-axis='x'] { cursor: col-resize; }
+.splitter[data-axis='y'] { cursor: row-resize; }
+.splitter[data-axis='x']::after { top: 0; bottom: 0; left: 50%; width: 3px; transform: translateX(-50%); }
+.splitter[data-axis='y']::after { left: 0; right: 0; top: 50%; height: 3px; transform: translateY(-50%); }
+.splitter:hover::after,
+.splitter:focus-visible::after,
+:root[data-resizing] .splitter::after {
+  background: var(--accent);
+}
+.splitter:focus-visible { outline: none; }
+/* 끄는 동안에는 글자 선택과 다른 요소의 마우스 반응을 막는다 */
+:root[data-resizing] { user-select: none; }
+:root[data-resizing='x'] * { cursor: col-resize !important; }
+:root[data-resizing='y'] * { cursor: row-resize !important; }
+:root[data-resizing] iframe { pointer-events: none; }
+
+/* 왼쪽 목록 오른쪽 끝 */
+.split-side {
+  grid-column: 2;
+  grid-row: 2 / 4;
+  justify-self: end;
+  width: 9px;
+  margin-right: -5px;
+}
+
+/* 채팅 위쪽 끝. 펼쳤을 때만 있다 */
+.chat { position: relative; }
+.split-chat {
+  position: absolute;
+  top: -5px;
+  left: 0;
+  right: 0;
+  height: 9px;
+}
+.chat[data-open] { max-height: none; }
+.chat-log { height: var(--chat-h, min(240px, 30vh)); }
+
+/* 트리와 원문 칸 사이 */
+.tree-split[data-split] {
+  grid-template-columns: minmax(220px, var(--tree-w, 38%)) 9px minmax(0, 1fr);
+}
+.split-source { width: 9px; }
+.tree-split[data-split] > .source { margin-left: 0; }
+@media (max-width: 1180px) {
+  .tree-split[data-split] { grid-template-columns: minmax(0, 1fr); }
+  .split-source { display: none; }
+}

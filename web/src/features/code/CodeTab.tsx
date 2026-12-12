@@ -15,6 +15,7 @@ import {
   useGroups,
   type Group,
 } from './groups'
+import { Splitter } from '../../shared/Splitter'
 import { SourceView } from './SourceView'
 import { buildIndex, EMPTY_TREE } from './tree'
 import { fetchLatestSyncId, fetchTree, type StudioTreeData } from './treeApi'
@@ -256,6 +257,17 @@ export function CodeTab({
           ))}
         </ul>
       </aside>
+      <Splitter
+        className="split-side"
+        axis="x"
+        label="왼쪽 목록 너비"
+        storageKey="side.code"
+        cssVar="--side"
+        target={() => document.querySelector<HTMLElement>('.app')}
+        measure={() => document.querySelector('.sidebar')?.getBoundingClientRect().width ?? 0}
+        min={260}
+        max={() => Math.min(640, window.innerWidth * 0.45)}
+      />
 
       <section className="editor tree-pane">
         <div className="editor-tabs" role="tablist" aria-label="열린 화면">
@@ -307,6 +319,19 @@ export function CodeTab({
               onTake={(path) => chosen && removeFolder(chosen.id, path)}
               onOpen={(path) => setOpenPath(path === openPath ? null : path)}
             />
+            {sourceOpen && (
+              <Splitter
+                className="split-source"
+                axis="x"
+                label="트리와 원문 칸 경계"
+                storageKey="tree"
+                cssVar="--tree-w"
+                target={() => document.querySelector<HTMLElement>('.tree-split')}
+                measure={() => document.querySelector('.tree-split > .tree')?.getBoundingClientRect().width ?? 0}
+                min={220}
+                max={() => (document.querySelector('.tree-split')?.getBoundingClientRect().width ?? 800) - 320}
+              />
+            )}
             {sourceOpen && (
               <SourceView tree={tree} syncId={sync.sync_id} index={openIndex} onClose={closeSource} onStale={reloadTree} />
             )}

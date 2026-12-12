@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronUp, ImagePlus, MessagesSquare, Send, SquareArrowOutUpRight } from 'lucide-react'
 import { AuthedImage } from '../../shared/AuthedImage'
+import { Splitter } from '../../shared/Splitter'
 import { initials, timeText, useMe } from '../../shared/me'
 import { imagesFrom, uploadImage } from '../../shared/uploads'
 import { markRead, promote, sendMessage, useChat, useUnread } from './chatStore'
@@ -55,6 +56,20 @@ export function ChatStrip({ canvasId, canvasName }: { canvasId: string; canvasNa
 
   return (
     <section className="chat" data-open={open || undefined} aria-label={`${canvasName} 채팅`}>
+      {open && (
+        <Splitter
+          className="split-chat"
+          axis="y"
+          invert
+          label="채팅 높이"
+          storageKey="chat"
+          cssVar="--chat-h"
+          target={() => document.querySelector<HTMLElement>('.chat')}
+          measure={() => document.querySelector('.chat-log')?.getBoundingClientRect().height ?? 240}
+          min={100}
+          max={() => window.innerHeight - 280}
+        />
+      )}
       <button type="button" className="chat-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
         <MessagesSquare />
         <b>채팅</b>
