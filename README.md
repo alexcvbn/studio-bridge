@@ -1,12 +1,14 @@
 # Studio Bridge
 
-Roblox Studio와 기획 보드를 잇는 게임 기획자용 협업 도구.
-기획방(캔버스)에서 같이 기획하고, 코드 트리에서 Studio의 스크립트를 기획과 묶어 본다.
+게임 기획자용 협업 도구. 기획방(캔버스)에서 같이 기획하면, AI가 그 기획을 기능 명세로 정리한다.
+사람이 명세를 읽고 안 정한 것에 답하면, AI 에이전트가 명세용 MCP로 명세를 읽고 Roblox Studio에 구현한 뒤 결과를 명세에 돌려 적는다.
+
+기획 → 명세 → 안 정한 것에 답 → AI가 구현 → 구현하며 정한 것을 명세에 반영 → Studio에서 플레이 → 기획 수정 → 반복
 
 ## 실행
 
 저장소 최상위 폴더에서 `node start.cjs` → http://localhost:5173
-(자세한 내용은 `server/README.md`, `sync/README.md`, `plugin/README.md`)
+(자세한 내용은 `server/README.md`, `sync/README.md`, `mcp/README.md`)
 
 ## 사용한 오픈소스
 
@@ -21,6 +23,6 @@ Roblox Studio와 기획 보드를 잇는 게임 기획자용 협업 도구.
 | [FastAPI](https://github.com/fastapi/fastapi) | 서버 | MIT |
 | [Uvicorn](https://github.com/encode/uvicorn) | 서버 실행 | BSD-3-Clause |
 | [SQLAlchemy](https://github.com/sqlalchemy/sqlalchemy) | 서버 DB | MIT |
-| [Anthropic Python SDK](https://github.com/anthropics/anthropic-sdk-python) | 코드 트리 AI 묶기 | Apache-2.0 |
+| [Anthropic Python SDK](https://github.com/anthropics/anthropic-sdk-python) | AI 기능 명세 정리 | Apache-2.0 |
 
 화면 구성은 FigJam(아래쪽 도구 막대, 떠 있는 카드), Milanote(종이 같은 카드), Codecks(덱처럼 묶은 카드)의 배치 방식을 참고했다. 이 서비스들의 코드·이미지·아이콘은 쓰지 않았다.

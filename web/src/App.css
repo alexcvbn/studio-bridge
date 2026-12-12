@@ -4,7 +4,7 @@
  *   액티비티 바 | 사이드바 | 에디터(탭 · 경로 줄 · 내용)
  *               |          | 패널(채팅)
  *   상태 표시줄
- * 사이드바와 에디터는 탭(.plan / .code) 안에 있지만, 감싼 요소를 display: contents로 풀어 이 격자에 바로 놓는다.
+ * 사이드바와 에디터는 탭(.plan / .spec) 안에 있지만, 감싼 요소를 display: contents로 풀어 이 격자에 바로 놓는다.
  */
 .app {
   --side: 232px;
@@ -14,20 +14,20 @@
   height: 100%;
   background: var(--editor);
 }
-.app[data-tab='code'] {
+.app[data-tab='spec'] {
   --side: 340px;
 }
 @media (max-width: 900px) {
   .app {
     --side: 190px;
   }
-  .app[data-tab='code'] {
+  .app[data-tab='spec'] {
     --side: 260px;
   }
 }
 .stage,
 .plan,
-.code {
+.spec {
   display: contents;
 }
 

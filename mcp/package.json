@@ -1,0 +1,18 @@
+{
+  "name": "studio-bridge-mcp",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "기능 명세를 AI 에이전트에게 내주는 MCP 서버. 에이전트가 명세를 읽고 구현 결과를 돌려 적는다.",
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node check.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "ws": "^8.18.0",
+    "y-websocket": "2.1.0",
+    "yjs": "13.6.33",
+    "zod": "^3.23.8"
+  }
+}

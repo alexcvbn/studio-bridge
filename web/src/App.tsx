@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Blocks, FolderTree, Moon, PanelLeftClose, PanelLeftOpen, PenLine, Radio, Sun, TriangleAlert, Users } from 'lucide-react'
+import { Blocks, FileText, Moon, PanelLeftClose, PanelLeftOpen, PenLine, Radio, Sun, TriangleAlert, Users } from 'lucide-react'
 import './App.css'
 import { ChatStrip } from './features/chat/ChatStrip'
-import { CodeTab } from './features/code/CodeTab'
 import { PlanTab } from './features/plan/PlanTab'
 import { useCanvases } from './features/plan/store'
+import { SpecTab } from './features/spec/SpecTab'
 import { ConnectionPanel } from './shared/ConnectionPanel'
 import { initials, setMyName, setWhere, useMe, usePeers } from './shared/me'
 import { useSyncAccess, useSyncStatus } from './shared/sync'
 import { describeSync } from './shared/syncAccess'
 import { setTheme, useTheme } from './shared/theme'
 
-type Tab = 'plan' | 'code'
+type Tab = 'plan' | 'spec'
 const CANVAS_KEY = 'studio-bridge.canvas'
 const SIDE_KEY = 'studio-bridge.sideOpen'
 
@@ -54,13 +54,12 @@ function NamePrompt() {
 export default function App() {
   const [tab, setTab] = useState<Tab>('plan')
   const [canvasId, setCanvasId] = useState<string | null>(remembered)
-  const [groupId, setGroupId] = useState<string | null>(null)
   const canvases = useCanvases()
   const me = useMe()
   const peers = usePeers()
   const sync = describeSync(useSyncStatus(), useSyncAccess())
   const theme = useTheme()
-  // 왼쪽 목록(캔버스·묶음)을 접고 펴기. 고른 값은 이 브라우저에 기억한다.
+  // 왼쪽 목록(캔버스·기능)을 접고 펴기. 고른 값은 이 브라우저에 기억한다.
   const [sideOpen, setSideOpen] = useState(rememberedSide)
   const toggleSide = useCallback(
     () =>
@@ -102,13 +101,9 @@ export default function App() {
       // 기억하지 못해도 이번 화면에서는 열린다.
     }
   }
-  const openGroup = (id: string | null) => {
-    setGroupId(id)
-    setTab('code')
-  }
 
   const placeName = (p: (typeof peers)[number]) =>
-    p.tab === 'code' ? '코드 트리' : (canvases.find((c) => c.id === p.canvas)?.name ?? '기획방')
+    p.tab === 'spec' ? '명세' : (canvases.find((c) => c.id === p.canvas)?.name ?? '기획방')
 
   return (
     <div className="app" data-tab={tab} data-side={sideOpen ? 'open' : 'closed'}>
@@ -127,8 +122,8 @@ export default function App() {
         <button aria-pressed={tab === 'plan'} title="기획방" aria-label="기획방" onClick={() => setTab('plan')}>
           <PenLine />
         </button>
-        <button aria-pressed={tab === 'code'} title="코드 트리" aria-label="코드 트리" onClick={() => setTab('code')}>
-          <FolderTree />
+        <button aria-pressed={tab === 'spec'} title="명세" aria-label="명세" onClick={() => setTab('spec')}>
+          <FileText />
         </button>
         <i className="activity-gap" />
         <button
@@ -150,9 +145,9 @@ export default function App() {
 
       <main className="stage">
         {tab === 'plan' ? (
-          <PlanTab canvasId={canvas?.id ?? null} onOpenCanvas={openCanvas} onOpenGroup={openGroup} />
+          <PlanTab canvasId={canvas?.id ?? null} onOpenCanvas={openCanvas} />
         ) : (
-          <CodeTab groupId={groupId} onChooseGroup={setGroupId} onOpenCanvas={openCanvas} />
+          <SpecTab onOpenCanvas={openCanvas} />
         )}
       </main>
 

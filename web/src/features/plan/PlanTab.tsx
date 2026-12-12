@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowUp, ChevronRight, FolderTree, Pencil, Plus, StickyNote, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronRight, Pencil, Plus, StickyNote, Trash2 } from 'lucide-react'
 import { Splitter } from '../../shared/Splitter'
 import { useSynced } from '../../shared/sync'
 import { usePeers } from '../../shared/me'
 import { deleteChatOf } from '../chat/chatStore'
-import { unlinkCanvasEverywhere, useGroups } from '../code/groups'
 import { Board } from './Board'
 import { addCanvas, deleteCanvas, itemsOf, moveCanvas, renameCanvas, useCanvases } from './store'
 
@@ -12,28 +11,21 @@ import { addCanvas, deleteCanvas, itemsOf, moveCanvas, renameCanvas, useCanvases
 export function PlanTab({
   canvasId,
   onOpenCanvas,
-  onOpenGroup,
 }: {
   canvasId: string | null
   onOpenCanvas: (id: string) => void
-  onOpenGroup: (id: string) => void
 }) {
   const canvases = useCanvases()
-  const groups = useGroups()
   const peers = usePeers()
   const synced = useSynced()
   const [renaming, setRenaming] = useState<string | null>(null)
   const current = canvases.find((c) => c.id === canvasId) ?? null
-  const linked = current ? groups.filter((g) => g.canvases.includes(current.id)) : []
 
   const remove = (id: string, name: string) => {
     const count = itemsOf(id).length
     const detail = count > 0 ? `항목 ${count}개와 이 캔버스의 채팅이 함께 지워집니다.` : '이 캔버스의 채팅도 함께 지워집니다.'
     if (!confirm(`'${name}' 캔버스를 지울까요?\n${detail} 되돌릴 수 없습니다.`)) return
-    deleteCanvas(id, () => {
-      deleteChatOf(id)
-      unlinkCanvasEverywhere(id)
-    })
+    deleteCanvas(id, () => deleteChatOf(id))
   }
 
   return (
@@ -137,17 +129,6 @@ export function PlanTab({
               <span>기획방</span>
               <ChevronRight aria-hidden />
               <b>{current.name}</b>
-              {linked.length > 0 && (
-                <span className="crumbs-side">
-                  <FolderTree aria-hidden /> 연결된 코드
-                  {linked.map((group) => (
-                    <button key={group.id} className="chip" onClick={() => onOpenGroup(group.id)} title="코드 트리에서 이 묶음 보기">
-                      <i className="dot" style={{ background: group.color }} />
-                      {group.name}
-                    </button>
-                  ))}
-                </span>
-              )}
             </div>
             <div className="editor-body">
               <Board key={current.id} canvasId={current.id} />

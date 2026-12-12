@@ -11,7 +11,7 @@ export interface Person {
 export interface Peer {
   clientId: number
   user: Person
-  tab?: 'plan' | 'code'
+  tab?: 'plan' | 'spec'
   canvas?: string
   cursor?: { x: number; y: number } | null
 }
@@ -60,7 +60,7 @@ export function setMyName(name: string): void {
 export const useMe = (): Person => useSyncExternalStore(subscribe, () => me)
 
 /** 지금 어디를 보고 있는지 다른 사람에게 알린다. */
-export function setWhere(tab: 'plan' | 'code', canvas: string | null): void {
+export function setWhere(tab: 'plan' | 'spec', canvas: string | null): void {
   awareness.setLocalStateField('tab', tab)
   awareness.setLocalStateField('canvas', canvas)
 }

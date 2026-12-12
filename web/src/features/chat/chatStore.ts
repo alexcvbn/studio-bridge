@@ -34,6 +34,9 @@ const subscribe = (l: () => void) => {
   }
 }
 
+/** 모든 캔버스의 채팅. 기능 명세를 만들 때 읽는다. */
+export const allMessages = (): ChatMessage[] => list
+
 export function useChat(canvas: string): ChatMessage[] {
   const all = useSyncExternalStore(subscribe, () => list)
   return useMemo(() => all.filter((m) => m.canvas === canvas), [all, canvas])

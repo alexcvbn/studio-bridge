@@ -55,7 +55,7 @@ def main() -> None:
     if LOADED_FROM_ENV_FILE:
         print(f".env에서 읽음: {', '.join(LOADED_FROM_ENV_FILE)}")
     has_ai_key = bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
-    print("AI로 정리: " + ("사용 가능 (AI 키 있음)" if has_ai_key else "꺼짐 (server/.env에 ANTHROPIC_API_KEY를 넣으면 켜집니다)"))
+    print("AI로 명세 정리: " + ("사용 가능 (AI 키 있음)" if has_ai_key else "꺼짐 (server/.env에 ANTHROPIC_API_KEY를 넣으면 켜집니다)"))
 
     uvicorn.run("app.main:app", host=host, port=port)
 

@@ -75,10 +75,10 @@ if mode == "shared":
     check("틀린 키: 401 team_key_invalid", status == 401 and code_of(body) == "team_key_invalid", (status, body))
     check("거절 응답에 키 값이 없음", KEY.encode() not in raw and wrong.encode() not in raw)
 
-    status, body, _ = call("GET", f"{P}/tree")
-    check("키 없이 제품 API(Studio 트리): 401", status == 401, (status, body))
-    status, body, _ = call("POST", f"{P}/tree/sync", {"sync_id": "x"})
-    check("키 없이 트리 보내기: 401 (저장 안 함)", status == 401, (status, body))
+    status, body, _ = call("GET", f"{P}/spec/status")
+    check("키 없이 제품 API(명세 AI 상태): 401", status == 401, (status, body))
+    status, body, _ = call("POST", f"{P}/spec/estimate", {"plan": "x"})
+    check("키 없이 명세 분량 묻기: 401", status == 401, (status, body))
 
     status, body, _ = call("GET", f"{P}/access", key=KEY)
     check("맞는 키: 200 mode shared", status == 200 and body == {"project_id": "studio-bridge", "mode": "shared"}, (status, body))
@@ -93,8 +93,8 @@ else:
 k = KEY or None
 status, body, _ = call("GET", "/api/projects/other-team/access", key=k)
 check("다른 프로젝트(access): 403 project_forbidden", status == 403 and code_of(body) == "project_forbidden", (status, body))
-status, body, _ = call("GET", "/api/projects/other-team/tree", key=k)
-check("다른 프로젝트(Studio 트리): 403 project_forbidden", status == 403 and code_of(body) == "project_forbidden", (status, body))
+status, body, _ = call("GET", "/api/projects/other-team/spec/status", key=k)
+check("다른 프로젝트(명세): 403 project_forbidden", status == 403 and code_of(body) == "project_forbidden", (status, body))
 
 passed = sum(ok for ok, _ in results)
 print(f"\n{passed}/{len(results)} 통과")

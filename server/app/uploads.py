@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 
 from app.db import BASE_DIR
-from app.tree import check_project, error_detail
+from app.project import check_project, error_detail
 
 MAX_BYTES = 5 * 1024 * 1024
 UPLOAD_DIR = Path(os.environ.get("STUDIO_BRIDGE_UPLOADS") or BASE_DIR / "uploads").expanduser().resolve()
