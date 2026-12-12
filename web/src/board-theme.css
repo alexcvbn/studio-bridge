@@ -530,3 +530,27 @@ select {
   border-radius: 18px;
   box-shadow: var(--shadow);
 }
+
+/* ---------- 2차: 1차에서 빠진 것 ---------- */
+/* 밝은 테마에서 고른 도구가 흰 글자 + 투명 바탕이라 안 보이던 문제 */
+:root[data-theme='light'] .toolbar button[aria-pressed='true'],
+:root[data-theme='light'] .toolbar button[aria-pressed='true']:hover:not(:disabled),
+:root[data-theme='light'] .context-bar button[aria-pressed='true'],
+:root[data-theme='light'] .context-bar button[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--accent);
+  color: #fff;
+}
+/* 어두운 바탕에서는 구역을 더 옅게 깔아 안의 항목이 묻히지 않게 */
+:root:not([data-theme='light']) {
+  --sec-fill: 6%;
+}
+/* 해결된 코멘트: 색만 빼고 흐리게 (어두운 바탕에서 탁해 보이지 않게) */
+.cm[data-resolved] {
+  opacity: 0.7;
+  filter: saturate(0.35);
+}
+/* 어두운 바탕의 도형은 테두리 대신 그림자로 띄운다 */
+:root:not([data-theme='light']) div.it-shape-bg {
+  border-color: #ffffff14;
+  box-shadow: 0 1px 2px #00000066, 0 8px 22px #00000059;
+}
