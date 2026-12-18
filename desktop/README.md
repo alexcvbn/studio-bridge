@@ -12,7 +12,8 @@ npm run dev      # 웹을 빌드하고 창을 연다
 npm run check    # 앱 안 서버와 설정 확인
 npm run build:mcp  # 명세용 MCP를 파일 하나로 묶는다 (build/mcp/server.mjs). 개발 모드에서 에이전트 연결을 쓰려면 필요
 npm run pack     # out/ 아래에 앱으로 묶는다 (설치 파일 없이)
-npm run dist     # 설치 파일을 만든다: Mac dmg(arm64·x64), Windows exe(x64)
+npm run dist     # 지금 PC용 설치 파일을 만든다: Mac에서는 dmg(arm64·x64), Windows에서는 exe(x64)
+npm run dist:win # Mac에서 Windows exe도 만들 때 (Mac dmg는 Mac에서만 만들 수 있다)
 npm run icon     # assets/icon.svg를 고친 뒤 icon.png를 다시 그린다
 ```
 
@@ -58,4 +59,5 @@ npm run icon     # assets/icon.svg를 고친 뒤 icon.png를 다시 그린다
 - Windows: "Windows의 PC 보호" 창에서 추가 정보 → 실행.
 
 2026-12-18 확인: Mac(arm64) dmg에서 꺼낸 앱이 열리고, 서버·실시간 연결, 에이전트 연결, 다시 켜도 저장한 값이 남는 것까지 확인.
-아직 확인하지 않은 것: Mac x64 dmg와 Windows exe를 실제 기기에서 설치하고 여는 것.
+2026-12-19 확인: Windows 11 PC에서 `npm run dist`로 exe를 만들고, 앱이 열리고 서버·실시간에 연결되는 것, 메뉴 줄 없이 한글 글꼴이 깨끗한 것까지 확인. 맥 앱에서 Windows PC의 `node start.cjs --share` 주소로 들어가 실시간으로 그린 것이 오가는 것도 확인.
+아직 확인하지 않은 것: Mac x64 dmg, Windows에서 설치 파일(exe)로 설치한 뒤 여는 것(이번에는 `out\win-unpacked`의 앱을 열었다).

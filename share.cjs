@@ -15,6 +15,7 @@ const { spawn } = require('node:child_process')
 const crypto = require('node:crypto')
 const fs = require('node:fs')
 const http = require('node:http')
+const https = require('node:https')
 const path = require('node:path')
 
 /** 인터넷에 여는 주소라 같은 네트워크에서 쓸 때(8자)보다 길어야 한다. */
@@ -154,7 +155,15 @@ function findCloudflared(env = process.env) {
   if (env.STUDIO_BRIDGE_CLOUDFLARED) return fs.existsSync(env.STUDIO_BRIDGE_CLOUDFLARED) ? env.STUDIO_BRIDGE_CLOUDFLARED : ''
   const name = process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared'
   const dirs = (env.PATH || env.Path || '').split(path.delimiter)
-  if (process.platform === 'win32') dirs.push('C:\\Program Files (x86)\\cloudflared', 'C:\\Program Files\\cloudflared')
+  if (process.platform === 'win32') {
+    // winget은 Program Files나 WinGet\Links에 둔다. 설치한 창의 PATH가 아직 옛것이어도 찾게 직접 본다.
+    const local = env.LOCALAPPDATA || env.LocalAppData
+    dirs.push(
+      path.join(env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'cloudflared'),
+      path.join(env.ProgramFiles || 'C:\\Program Files', 'cloudflared'),
+      ...(local ? [path.join(local, 'Microsoft', 'WinGet', 'Links')] : []),
+    )
+  }
   else dirs.push('/opt/homebrew/bin', '/usr/local/bin')
   return dirs.filter(Boolean).map((dir) => path.join(dir, name)).find((file) => fs.existsSync(file)) || ''
 }
@@ -163,7 +172,7 @@ const INSTALL_HINT =
   process.platform === 'darwin'
     ? 'brew install cloudflared'
     : process.platform === 'win32'
-      ? 'winget install --id Cloudflare.cloudflared'
+      ? 'winget install --id Cloudflare.cloudflared  (설치한 뒤 터미널을 새로 여세요)'
       : 'https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/'
 
 /** cloudflared가 적는 줄에서 임시 주소를 꺼낸다. (api.trycloudflare.com은 주소를 받아 오는 곳이라 뺀다) */
@@ -174,7 +183,9 @@ function tunnelUrl(line) {
 
 /** 터널을 연다. 주소가 나오면 onUrl(주소), 꺼지면 onExit(마지막 오류 줄). 자식 프로세스를 돌려준다. */
 function startTunnel({ bin, port, onUrl, onExit }) {
-  const child = spawn(bin, ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${port}`], {
+  // QUIC(UDP)이 막힌 망에서는 STUDIO_BRIDGE_TUNNEL_PROTOCOL=http2로 TCP를 쓴다.
+  const protocol = /^(quic|http2|auto)$/.test(process.env.STUDIO_BRIDGE_TUNNEL_PROTOCOL || '') ? ['--protocol', process.env.STUDIO_BRIDGE_TUNNEL_PROTOCOL] : []
+  const child = spawn(bin, ['tunnel', '--no-autoupdate', ...protocol, '--url', `http://127.0.0.1:${port}`], {
     stdio: ['ignore', 'pipe', 'pipe'],
     detached: process.platform !== 'win32',
     windowsHide: true,
@@ -205,16 +216,52 @@ function startTunnel({ bin, port, onUrl, onExit }) {
   return child
 }
 
-/** 새 주소는 열리기까지 몇 초 걸린다. 밖에서 실제로 답할 때까지 기다린다. */
-async function waitUntilOpen(url, { tries = 20, delay = 3000, stopped = () => false } = {}) {
+/**
+ * 새 주소는 인터넷에 이름이 퍼지기까지 1~3분 걸린다. (Windows에서 재 보니 168초)
+ * 이 PC의 DNS로 너무 일찍 물어보면 "없는 주소"라는 답을 몇 분 동안 기억해서, 열린 뒤에도 이 PC에서만 안 열린다.
+ * 그래서 이름은 Cloudflare DNS(https)에 직접 묻고, 받은 IP로 /api/health를 불러 실제로 답하는지 본다.
+ */
+async function resolveOutside(hostname) {
+  try {
+    const res = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(hostname)}&type=A`, {
+      headers: { accept: 'application/dns-json' },
+      signal: AbortSignal.timeout(5000),
+    })
+    const answer = (await res.json()).Answer || []
+    return answer.find((a) => a.type === 1)?.data || ''
+  } catch {
+    return ''
+  }
+}
+
+function healthVia(url, ip) {
+  const { hostname } = new URL(url)
+  return new Promise((resolve) => {
+    const req = https.get(
+      {
+        host: hostname,
+        servername: hostname,
+        path: '/api/health',
+        timeout: 5000,
+        // 이 PC의 DNS를 거치지 않고 위에서 받은 IP로 바로 붙는다.
+        lookup: (_host, options, cb) => (options && options.all ? cb(null, [{ address: ip, family: 4 }]) : cb(null, ip, 4)),
+      },
+      (res) => {
+        res.resume()
+        resolve(res.statusCode === 200)
+      },
+    )
+    req.on('timeout', () => req.destroy())
+    req.on('error', () => resolve(false))
+  })
+}
+
+async function waitUntilOpen(url, { tries = 60, delay = 4000, stopped = () => false } = {}) {
+  const { hostname } = new URL(url)
   for (let i = 0; i < tries && !stopped(); i++) {
     await new Promise((resolve) => setTimeout(resolve, delay))
-    try {
-      const res = await fetch(`${url}/api/health`, { signal: AbortSignal.timeout(5000) })
-      if (res.ok) return true
-    } catch {
-      /* 아직 열리지 않았다 */
-    }
+    const ip = await resolveOutside(hostname)
+    if (ip && (await healthVia(url, ip))) return true
   }
   return false
 }

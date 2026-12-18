@@ -21,19 +21,17 @@ const STATE = 'agent-state.json'
 function findClaude(env = process.env) {
   if (env.STUDIO_BRIDGE_CLAUDE_BIN) return fs.existsSync(env.STUDIO_BRIDGE_CLAUDE_BIN) ? env.STUDIO_BRIDGE_CLAUDE_BIN : ''
   const win = process.platform === 'win32'
+  // Windows: 설치 프로그램이 둔 claude.exe를 npm이 만든 claude.cmd보다 먼저 쓴다. (PATH 순서와 상관없이)
   const names = win ? ['claude.exe', 'claude.cmd'] : ['claude']
   const home = os.homedir()
   const dirs = [
-    ...(env.PATH || '').split(path.delimiter),
+    ...(env.PATH || env.Path || '').split(path.delimiter),
     path.join(home, '.local', 'bin'),
     path.join(home, '.claude', 'local'),
-    '/opt/homebrew/bin',
-    '/usr/local/bin',
-    ...(win && env.APPDATA ? [path.join(env.APPDATA, 'npm')] : []),
-  ]
-  for (const dir of dirs) {
-    if (!dir) continue
-    for (const name of names) {
+    ...(win ? [env.APPDATA && path.join(env.APPDATA, 'npm')] : ['/opt/homebrew/bin', '/usr/local/bin']),
+  ].filter(Boolean)
+  for (const name of names) {
+    for (const dir of dirs) {
       const file = path.join(dir, name)
       try {
         if (fs.statSync(file).isFile()) return file
@@ -45,13 +43,39 @@ function findClaude(env = process.env) {
   return ''
 }
 
+/**
+ * npm이 만든 claude.cmd가 실제로 켜는 파일을 찾는다. 못 찾으면 null.
+ * .cmd는 Windows 셸(cmd.exe)을 거쳐야 켜지는데, 셸은 등록 내용(JSON)의 따옴표와 빈칸을 깨뜨린다.
+ * 그래서 .cmd 안에 적힌 실제 파일(cli.js 또는 claude.exe)을 셸 없이 켠다.
+ */
+function unwrapCmd(file) {
+  let text
+  try {
+    text = fs.readFileSync(file, 'utf8')
+  } catch {
+    return null
+  }
+  const dir = path.dirname(file)
+  const found = [...text.matchAll(/"%~?dp0%?\\([^"%]+)"/gi)].map((m) => path.join(dir, ...m[1].split('\\')))
+  const target = found.filter((f) => !/[\\/]node\.exe$/i.test(f)).at(-1)
+  if (!target || !fs.existsSync(target)) return null
+  if (/\.exe$/i.test(target)) return { file: target, args: [], env: {} }
+  if (!/\.[cm]?js$/i.test(target)) return null
+  // npm이 node.exe를 옆에 두었으면 그것을, 아니면 지금 실행 중인 것(앱이면 Electron 안의 Node)으로 켠다.
+  const node = path.join(dir, 'node.exe')
+  if (fs.existsSync(node)) return { file: node, args: [target], env: {} }
+  return { file: process.execPath, args: [target], env: { ELECTRON_RUN_AS_NODE: '1' } }
+}
+
 const run = (bin, args) =>
   new Promise((resolve) => {
-    // .cmd는 셸을 거쳐야 실행된다(Windows). 그 밖에는 셸 없이 인자를 그대로 넘긴다.
-    const shell = process.platform === 'win32' && /\.cmd$/i.test(bin)
-    execFile(bin, args, { cwd: os.homedir(), timeout: 30_000, windowsHide: true, shell }, (error, stdout, stderr) => {
-      resolve({ ok: !error, out: `${stdout || ''}${stderr || ''}`.trim() })
-    })
+    const direct = /\.cmd$/i.test(bin) ? unwrapCmd(bin) : { file: bin, args: [], env: {} }
+    const options = { cwd: os.homedir(), timeout: 30_000, windowsHide: true, env: { ...process.env, ...direct?.env } }
+    const done = (error, stdout, stderr) => resolve({ ok: !error, out: `${stdout || ''}${stderr || ''}`.trim() })
+    if (direct) return execFile(direct.file, [...direct.args, ...args], options, done)
+    // 실제 파일을 못 찾은 .cmd만 셸을 거친다. 인자마다 따옴표로 감싼 한 줄로 넘긴다.
+    const line = [bin, ...args].map((a) => `"${a.replace(/"/g, '""')}"`).join(' ')
+    execFile(line, [], { ...options, shell: true }, done)
   })
 
 function readJson(file) {
@@ -131,4 +155,4 @@ function create({ dir, command, script, env = process.env }) {
   return { status, connect, disconnect, saveConnection, entry, connectionFile }
 }
 
-module.exports = { create, findClaude, NAME }
+module.exports = { create, findClaude, unwrapCmd, NAME }

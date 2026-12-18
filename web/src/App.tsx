@@ -11,6 +11,7 @@ import { initials, setMyName, setWhere, useMe, usePeers } from './shared/me'
 import { useSyncAccess, useSyncStatus } from './shared/sync'
 import { describeSync } from './shared/syncAccess'
 import { setTheme, useTheme } from './shared/theme'
+import { shortcut } from './shared/keys'
 
 export interface FocusTarget {
   canvasId: string
@@ -184,7 +185,7 @@ export default function App() {
       <nav className="activity" aria-label="화면">
         <button
           className="rail-logo"
-          title={sideOpen ? '목록 접기 (Ctrl+\\)' : '목록 펴기 (Ctrl+\\)'}
+          title={`${sideOpen ? '목록 접기' : '목록 펴기'} (${shortcut('\\')})`}
           aria-label={sideOpen ? '목록 접기' : '목록 펴기'}
           aria-expanded={sideOpen}
           onClick={toggleSide}
@@ -211,7 +212,7 @@ export default function App() {
 
       <div className="side-brand" aria-hidden={!sideOpen}>
         <b>Studio Bridge</b>
-        <button className="icon" title="목록 접기 (Ctrl+\)" aria-label="목록 접기" tabIndex={sideOpen ? 0 : -1} onClick={toggleSide}>
+        <button className="icon" title={`목록 접기 (${shortcut('\\')})`} aria-label="목록 접기" tabIndex={sideOpen ? 0 : -1} onClick={toggleSide}>
           <PanelLeftClose />
         </button>
       </div>
@@ -221,7 +222,7 @@ export default function App() {
           <button
             type="button"
             aria-pressed={sideOpen}
-            title={sideOpen ? '왼쪽 목록 접기 (Ctrl+\\)' : '왼쪽 목록 펴기 (Ctrl+\\)'}
+            title={`${sideOpen ? '왼쪽 목록 접기' : '왼쪽 목록 펴기'} (${shortcut('\\')})`}
             aria-label="왼쪽 목록"
             onClick={toggleSide}
           >
@@ -231,7 +232,7 @@ export default function App() {
             type="button"
             aria-pressed={chat.dock === 'bottom'}
             disabled={!canvas}
-            title={chat.dock === 'bottom' ? '채팅 숨기기 (Ctrl+J)' : '채팅을 아래에 두기'}
+            title={chat.dock === 'bottom' ? `채팅 숨기기 (${shortcut('J')})` : '채팅을 아래에 두기'}
             aria-label="채팅 아래에"
             onClick={() => toggleChat('bottom')}
           >
@@ -241,7 +242,7 @@ export default function App() {
             type="button"
             aria-pressed={chat.dock === 'right'}
             disabled={!canvas}
-            title={chat.dock === 'right' ? '채팅 숨기기 (Ctrl+J)' : '채팅을 오른쪽에 두기'}
+            title={chat.dock === 'right' ? `채팅 숨기기 (${shortcut('J')})` : '채팅을 오른쪽에 두기'}
             aria-label="채팅 오른쪽에"
             onClick={() => toggleChat('right')}
           >

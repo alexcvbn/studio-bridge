@@ -128,11 +128,41 @@ async function main() {
   ok('환경 변수로 고정된 주소를 알려 준다', settings.locked({ STUDIO_BRIDGE_API_URL: 'http://a:1' }).apiUrl && !settings.locked({}).syncUrl)
 
   // ---------- 에이전트 연결 (가짜 claude로) ----------
-  if (process.platform !== 'win32') {
+  // npm이 Windows에 만드는 claude.cmd와 같은 모양의 가짜를 쓴다. 어느 OS에서든 .cmd 안의 cli.js를 셸 없이 켜는 길을 확인한다.
+  {
     const log = path.join(dir, 'claude.log')
-    const fake = path.join(dir, 'claude')
+    const npmDir = path.join(dir, 'npm')
+    const cli = path.join(npmDir, 'node_modules', '@anthropic-ai', 'claude-code', 'cli.js')
+    fs.mkdirSync(path.dirname(cli), { recursive: true })
     // 받은 인자를 한 줄에 하나씩 적는다. FAIL 파일이 있으면 add-json이 실패한다.
-    fs.writeFileSync(fake, `#!/bin/sh\nfor a in "$@"; do printf '%s\\n' "$a" >> "${log}"; done\nprintf -- '--\\n' >> "${log}"\nif [ "$2" = add-json ] && [ -f "${dir}/FAIL" ]; then echo "boom" >&2; exit 1; fi\nexit 0\n`, { mode: 0o755 })
+    fs.writeFileSync(
+      cli,
+      `const fs = require('fs')\nconst a = process.argv.slice(2)\nfs.appendFileSync(${JSON.stringify(log)}, a.join('\\n') + '\\n--\\n')\n` +
+        `if (a[1] === 'add-json' && fs.existsSync(${JSON.stringify(path.join(dir, 'FAIL'))})) { console.error('boom'); process.exit(1) }\n`,
+    )
+    const fake = path.join(npmDir, 'claude.cmd')
+    fs.writeFileSync(
+      fake,
+      [
+        '@ECHO off',
+        'GOTO start',
+        ':find_dp0',
+        'SET dp0=%~dp0',
+        'EXIT /b',
+        ':start',
+        'SETLOCAL',
+        'CALL :find_dp0',
+        'IF EXIST "%dp0%\\node.exe" (',
+        '  SET "_prog=%dp0%\\node.exe"',
+        ') ELSE (',
+        '  SET "_prog=node"',
+        ')',
+        'endLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & "%_prog%"  "%dp0%\\node_modules\\@anthropic-ai\\claude-code\\cli.js" %*',
+        '',
+      ].join('\r\n'),
+    )
+    const shim = agentModule.unwrapCmd(fake)
+    ok('npm의 claude.cmd가 가리키는 cli.js를 찾아 셸 없이 켠다', shim && shim.args[0] === cli && shim.file === process.execPath)
     const user = path.join(dir, 'user data')
     const script = path.join(dir, 'server.mjs')
     fs.writeFileSync(script, '')
@@ -144,7 +174,7 @@ async function main() {
     a.saveConnection({ teamKey: ' secret-key ' })
     const conn = JSON.parse(fs.readFileSync(a.connectionFile, 'utf8'))
     ok('접속 파일에 주소와 키를 따로 고쳐 적는다', conn.syncUrl === 'ws://10.0.0.5:1234' && conn.teamKey === 'secret-key')
-    ok('접속 파일은 나만 읽을 수 있다', (fs.statSync(a.connectionFile).mode & 0o077) === 0)
+    if (process.platform !== 'win32') ok('접속 파일은 나만 읽을 수 있다', (fs.statSync(a.connectionFile).mode & 0o077) === 0)
 
     const done = await a.connect()
     const calls = fs.readFileSync(log, 'utf8').split('--\n').filter(Boolean).map((c) => c.trimEnd().split('\n'))

@@ -1229,21 +1229,17 @@ button.primary:active:not(:disabled) {
 
 /* ==========================================================================
  * 6차: 제목 글꼴
- *  - 제목만 세리프체(Noto Serif KR), 본문은 그대로 Pretendard
+ *  - 한때 제목만 세리프체로 했다가 뺐다. 지금은 제목도 Pretendard(--ui), 굵기 600
  *  - 한때 크림·주황 색으로 바꿨다가 너무 다른 앱 같아서 앞의 밝은 보라 색으로 되돌렸다
  * ========================================================================== */
-:root {
-  /* 색은 앞의 밝은 보라 테마 그대로 두고, 제목 글꼴만 더한다 (크림·주황 색은 되돌림) */
-  --serif: 'Noto Serif KR', 'AppleMyungjo', 'Batang', Georgia, serif;
-}
 
-/* 제목만 세리프체로. 굵기는 600 하나만 불러왔으니 600으로 맞춘다 */
+/* 제목 */
 .side-brand b,
 .name-prompt h2,
 .board-empty h3,
 .settings-head h3,
 .ai h3 {
-  font-family: var(--serif);
+  font-family: var(--ui);
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -1366,7 +1362,7 @@ button.primary:active:not(:disabled) {
   margin: 0 auto;
   padding: 10px 14px;
   color: var(--quiet);
-  font-family: var(--serif);
+  font-family: var(--ui);
   font-size: 14px;
 }
 .chat-msg {
@@ -1530,7 +1526,7 @@ button.primary:active:not(:disabled) {
 }
 /* 묶음 이름은 카드 제목이라 세리프체로 */
 .group-head b {
-  font-family: var(--serif);
+  font-family: var(--ui);
   font-weight: 600;
   font-size: 14.5px;
 }
@@ -1725,7 +1721,7 @@ button.primary:active:not(:disabled) {
   margin-bottom: 18px;
 }
 .spec-overview p {
-  font-family: var(--serif);
+  font-family: var(--ui);
   font-size: 16px;
   font-weight: 600;
   line-height: 1.75;
@@ -1777,7 +1773,7 @@ button.primary:active:not(:disabled) {
 .spec-feature input.spec-title {
   flex: 1;
   min-width: 0;
-  font-family: var(--serif);
+  font-family: var(--ui);
   font-size: 18px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -2053,7 +2049,7 @@ button.primary:active:not(:disabled) {
 }
 .spec-empty h3 {
   margin: 0 0 8px;
-  font-family: var(--serif);
+  font-family: var(--ui);
   font-size: 18px;
   font-weight: 600;
   color: var(--strong);
@@ -2118,7 +2114,7 @@ button.primary:active:not(:disabled) {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-family: var(--serif);
+  font-family: var(--ui);
   font-size: 15px;
   font-weight: 600;
   color: var(--strong);
@@ -2189,7 +2185,6 @@ button.primary:active:not(:disabled) {
   --atmo-2: rgba(92, 124, 255, 0.08);
   --shadow: 0 20px 48px rgba(4, 7, 16, 0.58), 0 2px 8px rgba(4, 7, 16, 0.36);
   --shadow-soft: 0 1px 2px rgba(4, 7, 16, 0.34), 0 10px 26px rgba(4, 7, 16, 0.24);
-  --serif: var(--ui);
 }
 
 :root[data-theme='light'] {
@@ -2221,7 +2216,6 @@ button.primary:active:not(:disabled) {
   --atmo-2: rgba(76, 111, 255, 0.05);
   --shadow: 0 20px 48px rgba(15, 23, 52, 0.12), 0 2px 8px rgba(15, 23, 52, 0.05);
   --shadow-soft: 0 1px 2px rgba(15, 23, 52, 0.05), 0 8px 24px rgba(15, 23, 52, 0.045);
-  --serif: var(--ui);
 }
 
 /* 기하학적 산세리프 타이포그래피 */
