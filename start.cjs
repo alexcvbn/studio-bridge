@@ -23,6 +23,14 @@ const KEY = 'STUDIO_BRIDGE_TEAM_KEY'
 const SHARE = process.argv.includes('--share')
 
 const say = (text) => console.log(`\n▶ ${text}`)
+
+/**
+ * npm·uv를 켠다. Windows에서는 npm이 .cmd라 셸을 거쳐야 하는데, 셸에 인자를 따로 넘기면
+ * 새 Node(24~)가 경고(DEP0190)를 띄운다. 그래서 Windows에서는 명령 한 줄로 합쳐 넘긴다. (인자는 모두 이 파일에 적힌 값)
+ */
+const command = (cmd, args) => (WINDOWS ? [[cmd, ...args].join(' '), []] : [cmd, args])
+const runSync = (cmd, args, options = {}) => spawnSync(...command(cmd, args), { ...options, shell: WINDOWS })
+const runChild = (cmd, args, options = {}) => spawn(...command(cmd, args), { ...options, shell: WINDOWS })
 const stop = (text) => {
   console.error(`\n실행 중단: ${text}`)
   process.exit(1)
@@ -82,7 +90,7 @@ async function main() {
   const syncPort = Number.parseInt(process.env.PORT || '1234', 10)
   const webPort = 5173
 
-  if (spawnSync('uv', ['--version'], { shell: WINDOWS }).status !== 0) {
+  if (runSync('uv', ['--version']).status !== 0) {
     stop('uv가 없습니다. https://docs.astral.sh/uv/ 에서 설치한 뒤 터미널을 새로 열어 다시 실행하세요.')
   }
 
@@ -104,11 +112,12 @@ async function main() {
   for (const dir of ['sync', 'web']) {
     if (fs.existsSync(path.join(ROOT, dir, 'node_modules'))) continue
     say(`${dir} 폴더에 필요한 것을 처음 한 번 설치합니다…`)
-    const done = spawnSync('npm', ['install'], { cwd: path.join(ROOT, dir), stdio: 'inherit', shell: WINDOWS })
+    const done = runSync('npm', ['install'], { cwd: path.join(ROOT, dir), stdio: 'inherit' })
     if (done.status !== 0) stop(`${dir} 폴더에서 npm install이 실패했습니다.`)
   }
 
-  const env = { ...process.env, PYTHONUNBUFFERED: '1' }
+  // PYTHONUTF8: 한국어 Windows에서 서버의 한글 출력이 cp949로 나와 이 창에서 깨지지 않게 UTF-8로 맞춘다.
+  const env = { ...process.env, PYTHONUNBUFFERED: '1', PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' }
   if (shared) env[KEY] = key
   // 밖에서는 암호화된 인터넷 주소로만 들어오게 한다. 서버는 이 PC 안에서만 연다.
   if (SHARE) env.STUDIO_BRIDGE_HOST = env.HOST = '127.0.0.1'
@@ -150,11 +159,11 @@ async function main() {
   }
 
   for (const part of parts) {
-    const child = spawn(part.cmd, part.args, {
+    const child = runChild(part.cmd, part.args, {
       cwd: path.join(ROOT, part.dir),
       env,
-      shell: WINDOWS,
       detached: !WINDOWS,
+      windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
     })
     children.push(child)
@@ -168,12 +177,15 @@ async function main() {
       stopAll()
     })
     child.on('close', (code) => {
-      if (!stopping) {
-        console.error(`${tag} 먼저 꺼졌습니다 (종료 코드 ${code ?? '없음'}). 위 ${tag} 줄에 이유가 있습니다. 나머지도 끕니다.`)
-        exitCode = 1
-        stopAll()
-      }
-      finish()
+      // Windows의 Ctrl+C는 이 창의 모든 프로그램에 같이 간다. 자식이 먼저 꺼질 수 있어 잠깐 기다린 뒤 판단한다.
+      setTimeout(() => {
+        if (!stopping) {
+          console.error(`${tag} 먼저 꺼졌습니다 (종료 코드 ${code ?? '없음'}). 위 ${tag} 줄에 이유가 있습니다. 나머지도 끕니다.`)
+          exitCode = 1
+          stopAll()
+        }
+        finish()
+      }, WINDOWS ? 500 : 0)
     })
   }
 
