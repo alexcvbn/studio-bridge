@@ -31,6 +31,7 @@ import {
   Type,
   Undo2,
 } from 'lucide-react'
+import type { FocusTarget } from '../../App'
 import { getMe, setCursor, usePeers } from '../../shared/me'
 import { imagesFrom, uploadImage } from '../../shared/uploads'
 import { newId } from '../../shared/sync'
@@ -154,17 +155,28 @@ function PeerCursors({ canvasId }: { canvasId: string }) {
   )
 }
 
-function BoardInner({ canvasId }: { canvasId: string }) {
+function BoardInner({
+  canvasId,
+  focusTarget,
+  onFocusConsumed,
+}: {
+  canvasId: string
+  focusTarget?: FocusTarget | null
+  onFocusConsumed?: (seq: number) => void
+}) {
   const flow = useReactFlow<ItemNodeType>()
   const wrapper = useRef<HTMLDivElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const dragging = useRef(new Set<string>())
   const followers = useRef(new Map<string, { section: string; dx: number; dy: number }>())
   const arrowFollowers = useRef(new Map<string, { section: string; from?: Point; to?: Point }>())
+  const highlightTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   const items = useCanvasItems(canvasId)
   const theme = useTheme()
   const [nodes, setNodes] = useState<ItemNodeType[]>(() => toNodes([], itemsOf(canvasId), new Set()))
+  const [flowReady, setFlowReady] = useState(false)
+  const [highlightedId, setHighlightedId] = useState<string | null>(null)
   const [tool, setTool] = useState<Tool>('select')
   const [shape, setShape] = useState<Shape>('round')
   const [shapeMenu, setShapeMenu] = useState(false)
@@ -199,6 +211,51 @@ function BoardInner({ canvasId }: { canvasId: string }) {
     const picked = new Set(ids)
     setNodes((ns) => ns.map((n) => (n.selected === picked.has(n.id) ? n : { ...n, selected: picked.has(n.id) })))
   }, [])
+
+  // 명세 근거에서 넘어온 카드 위치로 카메라를 이동하고 잠시 강조한다.
+  useEffect(() => {
+    if (!flowReady || !focusTarget || focusTarget.canvasId !== canvasId || !focusTarget.itemId) return
+    const targetId = focusTarget.itemId
+    const seq = focusTarget.seq
+    const raf = requestAnimationFrame(() => {
+      const target = itemsOf(canvasId).find((i) => i.id === targetId)
+      if (!target) {
+        setNotice('근거로 연결된 카드가 캔버스에서 삭제되었습니다.')
+        onFocusConsumed?.(seq)
+        return
+      }
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      setTool('select')
+      setArrowSel(null)
+      setEditingId(null)
+      select([target.id])
+      setHighlightedId(target.id)
+      clearTimeout(highlightTimer.current)
+      highlightTimer.current = setTimeout(() => setHighlightedId(null), 2400)
+      // 작은 카드와 큰 구역(section) 모두 화면 안에 알맞게 들어오도록 fitView로 맞춘다.
+      void flow.fitView({
+        nodes: [{ id: target.id }],
+        padding: 0.45,
+        minZoom: 0.35,
+        maxZoom: 1.1,
+        duration: reduced ? 0 : 420,
+      })
+      onFocusConsumed?.(seq)
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [flowReady, focusTarget, canvasId, flow, select, onFocusConsumed])
+
+  useEffect(() => () => clearTimeout(highlightTimer.current), [])
+
+  const renderedNodes = useMemo(
+    () =>
+      highlightedId
+        ? nodes.map((n) =>
+            n.id === highlightedId ? { ...n, className: [n.className, 'it-focus-pulse'].filter(Boolean).join(' ') } : n,
+          )
+        : nodes,
+    [nodes, highlightedId],
+  )
 
   const point = useCallback(
     (e: { clientX: number; clientY: number }) => flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }),
@@ -546,7 +603,7 @@ function BoardInner({ canvasId }: { canvasId: string }) {
         }}
       >
         <ReactFlow
-          nodes={nodes}
+          nodes={renderedNodes}
           edges={NO_EDGES}
           nodeTypes={nodeTypes}
           onNodesChange={onNodesChange}
@@ -557,7 +614,10 @@ function BoardInner({ canvasId }: { canvasId: string }) {
             setArrowSel(null)
             setEditingId(null)
           }}
-          onInit={() => rememberView()}
+          onInit={() => {
+            setFlowReady(true)
+            rememberView()
+          }}
           onMoveEnd={(_e, viewport) => rememberView(viewport)}
           defaultViewport={viewports.get(canvasId) ?? { x: 60, y: 80, zoom: 1 }}
           minZoom={0.2}
@@ -794,10 +854,18 @@ function BoardInner({ canvasId }: { canvasId: string }) {
   )
 }
 
-export function Board({ canvasId }: { canvasId: string }) {
+export function Board({
+  canvasId,
+  focusTarget,
+  onFocusConsumed,
+}: {
+  canvasId: string
+  focusTarget?: FocusTarget | null
+  onFocusConsumed?: (seq: number) => void
+}) {
   return (
     <ReactFlowProvider>
-      <BoardInner canvasId={canvasId} />
+      <BoardInner canvasId={canvasId} focusTarget={focusTarget} onFocusConsumed={onFocusConsumed} />
     </ReactFlowProvider>
   )
 }

@@ -20,6 +20,8 @@ import { QUIET, doc, newId, transact } from '../../shared/sync'
 export interface SpecSource {
   canvas: string
   item: string | null
+  /** 채팅 근거일 때 메시지 ID (이전 명세에는 없을 수 있음) */
+  message?: string | null
   text: string
 }
 

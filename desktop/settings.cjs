@@ -62,10 +62,27 @@ function hostOf(input) {
   }
 }
 
+/**
+ * 인터넷 주소(https)면 그 주소를, 아니면 ''을 돌려준다. `node start.cjs --share`가 알려 주는 주소가 이 모양이다.
+ * 서버와 실시간이 한 주소에 묶여 있어 포트를 붙이지 않는다. trycloudflare.com은 https://를 빼고 넣어도 알아본다.
+ */
+function internetOrigin(input) {
+  const text = typeof input === 'string' ? input.trim() : ''
+  const full = /^wss:\/\//i.test(text) ? text.replace(/^wss/i, 'https') : /^[a-z0-9-]+\.trycloudflare\.com(\/|$)/i.test(text) ? `https://${text}` : text
+  if (!/^https:\/\//i.test(full)) return ''
+  try {
+    const url = new URL(full)
+    return url.username || url.password ? '' : url.origin
+  } catch {
+    return ''
+  }
+}
+
 /** 지금 주소가 "한 컴퓨터의 기본 포트"면 그 컴퓨터 주소를, 이 PC면 ''을 돌려준다. (화면의 칸에 보여 줄 값) */
 function hostShown(conf) {
   try {
-    const host = new URL(conf.apiUrl).hostname
+    const { protocol, origin, hostname: host } = new URL(conf.apiUrl)
+    if (protocol === 'https:') return origin
     return ['127.0.0.1', 'localhost', '[::1]'].includes(host) ? '' : host.replace(/^\[|\]$/g, '')
   } catch {
     return ''
@@ -73,16 +90,18 @@ function hostShown(conf) {
 }
 
 /**
- * 화면에서 받은 서버 컴퓨터 주소를 설정 파일에 적는다. 서버는 8000번, 실시간은 1234번으로 정한다.
+ * 화면에서 받은 서버 주소를 설정 파일에 적는다.
+ * 인터넷 주소(https)는 서버와 실시간이 같은 주소다. 컴퓨터 주소(IP)는 서버 8000번, 실시간 1234번으로 정한다.
  * 빈 칸은 이 PC. 알아볼 수 없는 주소면 적지 않고 이유를 돌려준다.
  * (포트를 바꿔 쓰는 경우는 settings.json이나 환경 변수로 두 주소를 직접 적는다)
  */
 function save(dir, input) {
   const text = typeof input?.host === 'string' ? input.host.trim() : ''
-  const host = text === '' ? '' : hostOf(text)
-  if (text !== '' && !host) return { error: '주소를 알아볼 수 없습니다. 서버를 켠 컴퓨터의 IP를 넣으세요. (예: 192.168.0.10)' }
-  const apiUrl = host ? `http://${host}:8000` : DEFAULTS.apiUrl
-  const syncUrl = host ? `ws://${host}:1234` : DEFAULTS.syncUrl
+  const internet = internetOrigin(text)
+  const host = text === '' || internet ? '' : hostOf(text)
+  if (text !== '' && !internet && !host) return { error: '주소를 알아볼 수 없습니다. 서버를 켠 사람이 알려 준 주소를 그대로 넣으세요. (예: https://….trycloudflare.com)' }
+  const apiUrl = internet || (host ? `http://${host}:8000` : DEFAULTS.apiUrl)
+  const syncUrl = internet ? internet.replace(/^https/, 'wss') : host ? `ws://${host}:1234` : DEFAULTS.syncUrl
   try {
     fs.mkdirSync(dir, { recursive: true })
     fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ apiUrl, syncUrl }, null, 2))
@@ -92,4 +111,4 @@ function save(dir, input) {
   return { apiUrl, syncUrl }
 }
 
-module.exports = { load, save, locked, hostOf, hostShown, DEFAULTS }
+module.exports = { load, save, locked, hostOf, internetOrigin, hostShown, DEFAULTS }

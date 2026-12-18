@@ -1991,3 +1991,1227 @@ button.primary:active:not(:disabled) {
 .spec-part .spec-note {
   margin-top: 6px;
 }
+
+/* ==========================================================================
+ * 명세 → 기획방 근거 이동 하이라이트 & 명세 화면 다듬기 (A 2안 + B 1안)
+ * ========================================================================== */
+
+/* 근거 클릭 시 캔버스 카드 강조: 정적 상태에서도 보라 테두리가 보이고, 모션 허용 시 부드럽게 2회 맥동 */
+@keyframes spec-focus-pulse {
+  0% {
+    box-shadow: 0 0 0 2px var(--accent), 0 0 0 4px color-mix(in srgb, var(--accent) 42%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 3px var(--accent), 0 0 0 14px color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 2px var(--accent), 0 0 0 4px color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+}
+
+.react-flow__node.it-focus-pulse > .it {
+  border-radius: 12px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--accent-soft);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .react-flow__node.it-focus-pulse > .it {
+    animation: spec-focus-pulse 1s var(--ease-out) 2;
+  }
+}
+
+/* 근거 클릭 시 채팅 메시지 강조 */
+.chat-msg[data-highlighted] {
+  border-radius: 10px;
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+  transition: background-color 240ms ease;
+}
+
+/* 왼쪽 목차: 지금 보고 있는 기능 활성 표시 */
+.spec-outline button[data-active],
+:root[data-theme='light'] .spec-outline button[data-active] {
+  background: var(--accent-soft);
+  color: var(--strong);
+  box-shadow: inset 2.5px 0 0 var(--accent);
+}
+.spec-outline button[data-active] .spec-no {
+  color: var(--accent);
+}
+
+/* 빈 명세 상태 (.tree-empty 대체) */
+.spec-empty {
+  margin-top: 28px;
+  padding: 26px 26px 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--raised);
+  box-shadow: var(--shadow-soft);
+  line-height: 1.7;
+}
+.spec-empty h3 {
+  margin: 0 0 8px;
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--strong);
+}
+.spec-empty p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--quiet);
+}
+.spec-empty p + p {
+  margin-top: 6px;
+}
+.spec-empty b {
+  color: var(--strong);
+}
+.spec-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.spec-empty-actions button svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* 기능 카드 hover 및 근거 칩 인터랙션 강화 */
+.spec-feature {
+  transition:
+    border-color var(--t-fast) ease,
+    box-shadow var(--t-fast) ease;
+}
+.spec-feature:hover {
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
+}
+.spec-links .chip:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--line));
+  background: var(--accent-soft);
+  color: var(--strong);
+}
+.spec-links .chip:hover:not(:disabled) svg {
+  color: var(--accent);
+}
+.spec-links .chip .spec-chip-go {
+  opacity: 0.55;
+  transition:
+    opacity var(--t-fast) ease,
+    translate var(--t-fast) var(--ease-out);
+}
+.spec-links .chip:hover:not(:disabled) .spec-chip-go {
+  opacity: 1;
+  translate: 1px -1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spec-links .chip:hover:not(:disabled) .spec-chip-go {
+    translate: none;
+  }
+}
+
+/* AI로 정리 패널: 파란 아이콘(--link)과 각진 상자를 흰색·보라 테마로 통일 */
+.ai > header h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--strong);
+}
+.ai > header h3 svg {
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
+}
+.ai .ai-warn {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--warn) 38%, transparent);
+  border-left: 3px solid var(--warn);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--warn) 10%, transparent);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text);
+}
+.ai .ai-facts {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface, transparent);
+  gap: 6px 12px;
+  font-size: 12.5px;
+}
+.ai .ai-facts dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--strong);
+}
+
+/* ==========================================================================
+ * 안티그래비티 감성 전체 통일 레이어 (쿨 화이트 · 보라-인디고 글래스 · 공간 UI)
+ *  - Claude식 세리프/종이/산문 채팅 느낌을 걷어내고 무중력·글래스·정밀 계층으로 전면 개편
+ *  - 좌측 레일 · 사이드바 · 캔버스 · 빈 화면 · 명세 카드 · 채팅 · 설정 팝업 전체 통일
+ * ========================================================================== */
+
+:root {
+  --chrome: #0d1018;
+  --editor: #101420;
+  --raised: #171c2b;
+  --surface: #131826;
+  --glass: rgba(20, 25, 40, 0.8);
+  --field: #1e2438;
+  --field-hover: #28304a;
+  --hover: #1d2336;
+  --active: rgba(139, 123, 255, 0.18);
+  --on-active: #ffffff;
+  --line: #232b42;
+  --line-strong: #344061;
+  --text: #d7ddeb;
+  --strong: #f6f8ff;
+  --quiet: #8c96b4;
+  --faint: #5c6684;
+  --accent: #8b7bff;
+  --accent-2: #5c7cff;
+  --accent-hover: #a194ff;
+  --accent-soft: rgba(139, 123, 255, 0.18);
+  --accent-glow: rgba(139, 123, 255, 0.34);
+  --accent-grad: linear-gradient(135deg, #8b7bff 0%, #5c7cff 100%);
+  --link: #a99dff;
+  --dots: #252e47;
+  --atmo-1: rgba(139, 123, 255, 0.11);
+  --atmo-2: rgba(92, 124, 255, 0.08);
+  --shadow: 0 20px 48px rgba(4, 7, 16, 0.58), 0 2px 8px rgba(4, 7, 16, 0.36);
+  --shadow-soft: 0 1px 2px rgba(4, 7, 16, 0.34), 0 10px 26px rgba(4, 7, 16, 0.24);
+  --serif: var(--ui);
+}
+
+:root[data-theme='light'] {
+  --chrome: #ffffff;
+  --editor: #f4f6fc;
+  --raised: #ffffff;
+  --surface: #f7f9fe;
+  --glass: rgba(255, 255, 255, 0.82);
+  --field: #eff3fa;
+  --field-hover: #e5ebf7;
+  --hover: #f1f5fc;
+  --active: rgba(107, 78, 255, 0.1);
+  --on-active: #3420a8;
+  --line: #e4e9f4;
+  --line-strong: #cfd7ea;
+  --text: #272d3f;
+  --strong: #0d1224;
+  --quiet: #636c86;
+  --faint: #96a0b8;
+  --accent: #6b4eff;
+  --accent-2: #4c6fff;
+  --accent-hover: #5839f0;
+  --accent-soft: rgba(107, 78, 255, 0.1);
+  --accent-glow: rgba(107, 78, 255, 0.26);
+  --accent-grad: linear-gradient(135deg, #6b4eff 0%, #4c6fff 100%);
+  --link: #5839f0;
+  --dots: #ccd4e6;
+  --atmo-1: rgba(107, 78, 255, 0.065);
+  --atmo-2: rgba(76, 111, 255, 0.05);
+  --shadow: 0 20px 48px rgba(15, 23, 52, 0.12), 0 2px 8px rgba(15, 23, 52, 0.05);
+  --shadow-soft: 0 1px 2px rgba(15, 23, 52, 0.05), 0 8px 24px rgba(15, 23, 52, 0.045);
+  --serif: var(--ui);
+}
+
+/* 기하학적 산세리프 타이포그래피 */
+.side-brand b,
+.name-prompt h2,
+.board-empty h3,
+.spec-empty h3,
+.spec-overview p,
+.spec-feature h3,
+.spec-feature input.spec-title,
+.ai > header h3,
+.crumbs b,
+.chat-empty {
+  font-family: var(--ui);
+  letter-spacing: -0.025em;
+}
+.side-brand b {
+  font-weight: 750;
+  font-size: 14.5px;
+  color: var(--strong);
+}
+
+/* 공간감 있는 대기 배경 (기획방 캔버스 & 명세 문서) */
+.board,
+.spec-doc {
+  background-color: var(--editor);
+  background-image:
+    radial-gradient(640px 360px at 22% 0%, var(--atmo-1), transparent 72%),
+    radial-gradient(560px 340px at 84% 12%, var(--atmo-2), transparent 74%);
+}
+
+/* ---------- 좌측 액티비티 레일 & 브랜드 마크 ---------- */
+.activity {
+  gap: 8px;
+  padding-top: 10px;
+  border-right: 1px solid var(--line);
+  background: var(--chrome);
+}
+.activity .rail-logo,
+:root[data-theme='light'] .activity .rail-logo {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 6px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--accent-grad);
+  color: #ffffff;
+  box-shadow: 0 6px 16px var(--accent-glow);
+  transition:
+    transform var(--t-fast) var(--ease-out),
+    box-shadow var(--t-fast) ease;
+}
+.activity .rail-logo:hover:not(:disabled),
+:root[data-theme='light'] .activity .rail-logo:hover:not(:disabled) {
+  background: var(--accent-grad);
+  color: #ffffff;
+  box-shadow: 0 8px 22px var(--accent-glow);
+  transform: translateY(-1px);
+}
+.activity .rail-logo svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2;
+}
+.activity > button[aria-pressed='true'],
+.activity > button[aria-pressed='true']:hover:not(:disabled) {
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 35%, transparent);
+}
+.side-brand {
+  border-bottom: 1px solid var(--line);
+  background: var(--chrome);
+  transition:
+    padding 260ms var(--ease-out),
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+.app[data-side='closed'] .side-brand {
+  padding-inline: 0;
+  border-bottom-color: transparent;
+  background: transparent;
+  pointer-events: none;
+}
+.sidebar {
+  border-right: 1px solid var(--line);
+  background: var(--chrome);
+}
+.app[data-side='closed'] .sidebar {
+  border-right-color: transparent;
+}
+.sidebar > header h2 {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.sidebar .side-action,
+:root[data-theme='light'] .sidebar .side-action {
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 650;
+}
+.sidebar .side-action:hover:not(:disabled),
+:root[data-theme='light'] .sidebar .side-action:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--accent-grad);
+  color: #ffffff;
+  box-shadow: 0 4px 12px var(--accent-glow);
+}
+
+/* 캔버스 목록 아이템 */
+.canvas-list li {
+  height: 38px;
+  margin-bottom: 3px;
+  border-radius: 10px;
+  transition:
+    background-color var(--t-fast) ease,
+    box-shadow var(--t-fast) ease;
+}
+.canvas-list li[data-current] {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+.canvas-name svg {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  border-radius: 8px;
+}
+.canvas-list li[data-current] .canvas-name svg {
+  background: var(--accent-grad);
+  color: #ffffff;
+  box-shadow: 0 3px 8px var(--accent-glow);
+}
+
+/* ---------- 상단 바(.crumbs) & 하단 상태 줄(.statusbar) ---------- */
+.crumbs {
+  height: 52px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--glass);
+  backdrop-filter: blur(16px) saturate(160%);
+}
+.crumbs b {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--strong);
+}
+.crumbs em {
+  padding: 2px 7px;
+  margin-left: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.statusbar {
+  border-top: 1px solid var(--line);
+  background: var(--chrome);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+}
+
+/* ---------- 캔버스 플로팅 독(.toolbar) & 컨텍스트 바(.context-bar) ---------- */
+.toolbar,
+.context-bar,
+.tool-menu,
+.board-notice,
+.board .react-flow__controls {
+  background: var(--glass);
+  backdrop-filter: blur(22px) saturate(175%);
+  border: 1px solid color-mix(in srgb, var(--line-strong) 84%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 55%, transparent),
+    var(--shadow);
+}
+:root:not([data-theme='light']) .toolbar,
+:root:not([data-theme='light']) .context-bar,
+:root:not([data-theme='light']) .tool-menu,
+:root:not([data-theme='light']) .board-notice,
+:root:not([data-theme='light']) .board .react-flow__controls {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    var(--shadow);
+}
+.toolbar {
+  bottom: 20px;
+  padding: 6px 8px;
+  border-radius: 20px;
+}
+.context-bar {
+  border-radius: 16px;
+}
+.toolbar button,
+.context-bar button,
+:root[data-theme='light'] .toolbar button,
+:root[data-theme='light'] .context-bar button {
+  border-radius: 12px;
+  transition:
+    background-color var(--t-fast) ease,
+    color var(--t-fast) ease,
+    transform var(--t-fast) var(--ease-out),
+    box-shadow var(--t-fast) ease;
+}
+.toolbar button:hover:not(:disabled):not([aria-pressed='true']) {
+  transform: translateY(-1px);
+}
+.toolbar button[aria-pressed='true'],
+.toolbar button[aria-pressed='true']:hover:not(:disabled),
+:root[data-theme='light'] .toolbar button[aria-pressed='true'],
+:root[data-theme='light'] .toolbar button[aria-pressed='true']:hover:not(:disabled),
+.context-bar button[aria-pressed='true'],
+:root[data-theme='light'] .context-bar button[aria-pressed='true'] {
+  background: var(--accent-grad);
+  color: #ffffff;
+  box-shadow: 0 6px 16px var(--accent-glow);
+}
+
+/* ---------- 빈 캔버스 히어로 카드 (Claude Duet 산문 스타일 → 안티그래비티 글래스 카드) ---------- */
+.board-empty {
+  width: min(560px, calc(100% - 40px));
+  padding: 30px 28px 24px;
+  border: 1px solid var(--line-strong);
+  border-radius: 22px;
+  background: var(--glass);
+  backdrop-filter: blur(22px) saturate(165%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 60%, transparent),
+    var(--shadow);
+}
+:root:not([data-theme='light']) .board-empty {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    var(--shadow);
+}
+.board-empty h3 {
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  color: var(--strong);
+}
+.board-empty p {
+  margin-bottom: 18px;
+  font-size: 13.5px;
+  color: var(--quiet);
+}
+.board-empty li button {
+  height: 38px;
+  padding: 0 16px;
+  border-color: var(--line-strong);
+  border-radius: 12px;
+  background: var(--raised);
+  font-weight: 600;
+}
+.board-empty li button:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line-strong));
+  background: var(--accent-soft);
+  color: var(--strong);
+  box-shadow: 0 6px 16px var(--accent-soft);
+}
+
+/* 구역 이름표 & 캔버스 카드 정밀화 */
+.sec {
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 30%, var(--line-strong));
+  border-radius: 18px;
+}
+.sec-label {
+  border: 1px solid var(--line-strong);
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+/* ---------- 기능 명세: 미션 컨트롤 스타일 카드 계층 ---------- */
+.spec-doc {
+  padding: 16px 32px 72px;
+}
+.spec-doc > * {
+  max-width: 780px;
+}
+.spec-overview {
+  margin-top: 6px;
+  margin-bottom: 20px;
+  padding: 18px 22px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+  border-left: 3.5px solid var(--accent);
+  border-radius: 16px;
+  background: var(--glass);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-soft);
+}
+.spec-overview p {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.72;
+  color: var(--strong);
+}
+.spec-outline button,
+:root[data-theme='light'] .spec-outline button {
+  min-height: 36px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  transition:
+    background-color var(--t-fast) ease,
+    box-shadow var(--t-fast) ease;
+}
+.spec-outline button[data-active],
+:root[data-theme='light'] .spec-outline button[data-active] {
+  background: var(--accent-soft);
+  box-shadow:
+    inset 3px 0 0 var(--accent),
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.spec-feature {
+  margin-bottom: 16px;
+  padding: 20px 24px 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--raised);
+  box-shadow: var(--shadow-soft);
+  transition:
+    border-color var(--t-fast) ease,
+    box-shadow var(--t-fast) ease,
+    transform var(--t-fast) var(--ease-out);
+}
+.spec-feature:hover {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent),
+    0 12px 28px color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.spec-feature > header {
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.spec-feature > header .spec-no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.spec-feature h3,
+.spec-feature input.spec-title {
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--strong);
+}
+.spec-badge {
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--quiet);
+}
+.spec-badge[data-status='built'] {
+  border-color: color-mix(in srgb, var(--ok) 35%, transparent);
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+  color: var(--ok);
+}
+.spec-badge[data-status='stale'] {
+  border-color: color-mix(in srgb, var(--warn) 45%, transparent);
+  background: color-mix(in srgb, var(--warn) 18%, transparent);
+  color: var(--strong);
+}
+.spec-summary {
+  margin-top: 12px;
+  font-size: 13.8px;
+  line-height: 1.72;
+  color: var(--text);
+}
+.spec-part li::marker {
+  color: var(--accent);
+}
+.spec-part[data-part='decided'] {
+  padding: 10px 14px;
+  border-left: 2.5px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: 0 12px 12px 0;
+  background: var(--surface);
+}
+.spec-part[data-part='open'] {
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--warn) 34%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--warn) 9%, transparent);
+}
+.spec-part[data-part='choices'] {
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  border-radius: 12px;
+  background: var(--accent-soft);
+}
+.spec-empty {
+  border-color: var(--line-strong);
+  border-radius: 20px;
+  background: var(--glass);
+  backdrop-filter: blur(18px);
+  box-shadow: var(--shadow);
+}
+.spec-empty h3 {
+  font-size: 20px;
+  font-weight: 750;
+}
+
+/* ---------- 채팅 독: 깔끔한 커맨드 바 & 구조화 메시지 ---------- */
+.chat {
+  border-top: 1px solid var(--line);
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+.chat-form {
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--raised);
+  box-shadow: var(--shadow-soft);
+}
+.chat[data-open] .chat-form {
+  border-radius: 16px;
+}
+.chat-form:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.chat-send:not(:disabled),
+:root[data-theme='light'] .chat-send:not(:disabled) {
+  background: var(--accent-grad);
+  color: #ffffff;
+  box-shadow: 0 3px 10px var(--accent-glow);
+}
+.chat-msg p {
+  display: inline-block;
+  max-width: min(640px, 100%);
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px 13px 13px 13px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.chat-msg[data-mine] p {
+  border-color: color-mix(in srgb, var(--accent) 24%, transparent);
+  border-radius: 13px;
+  background: var(--accent-soft);
+  color: var(--strong);
+}
+
+/* 공통 Primary 버튼 (그라데이션 보라 포인트) */
+button.primary,
+:root[data-theme='light'] button.primary {
+  border-color: transparent;
+  background: var(--accent-grad);
+  color: #ffffff;
+  box-shadow: 0 4px 12px var(--accent-glow);
+}
+button.primary:hover:not(:disabled),
+:root[data-theme='light'] button.primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow: 0 6px 18px var(--accent-glow);
+}
+button.primary:disabled,
+:root[data-theme='light'] button.primary:disabled {
+  box-shadow: none;
+  filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activity .rail-logo:hover:not(:disabled),
+  .toolbar button:hover:not(:disabled):not([aria-pressed='true']) {
+    transform: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * 설정 팝업 (ConnectionPanel · ServerAddressForm · AgentConnect)
+ * -------------------------------------------------------------------------- */
+.settings-popup,
+.connection-popup {
+  left: 60px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  width: 376px;
+  max-width: calc(100vw - 80px);
+  max-height: calc(100vh - 72px);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  background: var(--glass);
+  backdrop-filter: blur(22px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 50%, transparent),
+    var(--shadow);
+}
+:root:not([data-theme='light']) .settings-popup,
+:root:not([data-theme='light']) .connection-popup {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    var(--shadow);
+}
+
+.settings-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 13px 14px 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--raised) 70%, transparent);
+}
+.settings-head-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.settings-head h3 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--strong);
+}
+.settings-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 설정 팝업 내부 버튼 기본 스타일 (App.css의 3px 각진 버튼 규칙을 깔끔하게 덮어쓴다) */
+.activity .settings-popup button,
+:root[data-theme='light'] .activity .settings-popup button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition:
+    background-color var(--t-fast) ease,
+    border-color var(--t-fast) ease,
+    color var(--t-fast) ease,
+    box-shadow var(--t-fast) ease;
+}
+.activity .settings-popup button:hover:not(:disabled),
+:root[data-theme='light'] .activity .settings-popup button:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line-strong));
+  background: var(--hover);
+  color: var(--strong);
+}
+.activity .settings-popup button.icon-btn,
+:root[data-theme='light'] .activity .settings-popup button.icon-btn {
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--quiet);
+}
+.activity .settings-popup button.icon-btn:hover:not(:disabled),
+:root[data-theme='light'] .activity .settings-popup button.icon-btn:hover:not(:disabled) {
+  border-color: var(--line);
+  background: var(--hover);
+  color: var(--strong);
+}
+.activity .settings-popup button.primary,
+:root[data-theme='light'] .activity .settings-popup button.primary {
+  border-color: transparent;
+  background: var(--accent-grad);
+  color: #ffffff;
+  box-shadow: 0 4px 12px var(--accent-glow);
+}
+.activity .settings-popup button.primary:hover:not(:disabled),
+:root[data-theme='light'] .activity .settings-popup button.primary:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--accent-grad);
+  filter: brightness(1.06);
+  color: #ffffff;
+}
+.activity .settings-popup button.primary:disabled,
+:root[data-theme='light'] .activity .settings-popup button.primary:disabled {
+  box-shadow: none;
+  filter: none;
+}
+.activity .settings-popup button.settings-btn-danger,
+:root[data-theme='light'] .activity .settings-popup button.settings-btn-danger {
+  border-color: color-mix(in srgb, var(--danger) 30%, var(--line));
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
+  color: var(--danger);
+}
+.activity .settings-popup button.settings-btn-danger:hover:not(:disabled),
+:root[data-theme='light'] .activity .settings-popup button.settings-btn-danger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+  background: color-mix(in srgb, var(--danger) 15%, transparent);
+  color: var(--danger);
+}
+
+@keyframes settings-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .settings-recheck-icon[data-busy] svg {
+    animation: settings-spin 0.9s linear infinite;
+  }
+}
+
+/* 스크롤 영역 & 그룹 카드 */
+.settings-body {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.settings-card {
+  display: grid;
+  gap: 10px;
+  padding: 12px 13px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--raised);
+  box-shadow: var(--shadow-soft);
+}
+.settings-card-agent {
+  border-color: color-mix(in srgb, var(--accent) 26%, var(--line));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 5%, var(--raised)),
+    var(--raised)
+  );
+}
+.settings-card-agent[data-connected] {
+  border-color: color-mix(in srgb, var(--ok) 36%, var(--line));
+}
+.settings-card-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.settings-card-head svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
+}
+.settings-popup .settings-card-head h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--strong);
+}
+.settings-card-head .settings-pill,
+.settings-card-head .settings-tag {
+  margin-left: auto;
+}
+
+.settings-sub {
+  display: grid;
+  gap: 7px;
+}
+.settings-sub-divider {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-popup .settings-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--quiet);
+}
+.settings-popup .settings-note {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--quiet);
+}
+.settings-popup .settings-alert {
+  margin: 0;
+  padding: 7px 9px;
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--danger);
+}
+
+/* 상태 필 & 작은 태그 */
+.settings-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  font-style: normal;
+  white-space: nowrap;
+}
+.settings-pill i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.settings-pill[data-tone='ok'] {
+  background: color-mix(in srgb, var(--ok) 15%, transparent);
+  color: var(--ok);
+}
+.settings-pill[data-tone='wait'] {
+  background: color-mix(in srgb, var(--warn) 18%, transparent);
+  color: color-mix(in srgb, var(--warn) 78%, var(--strong));
+}
+.settings-pill[data-tone='fail'] {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
+}
+.settings-pill[data-tone='idle'] {
+  background: var(--field);
+  color: var(--quiet);
+}
+.settings-tag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/* 프로필 입력줄 & 2열 연결 상태 타일 */
+.settings-profile-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.settings-avatar-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--field);
+}
+.settings-popup input {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--strong);
+  font-size: 12.5px;
+  transition:
+    border-color var(--t-fast) ease,
+    box-shadow var(--t-fast) ease,
+    background-color var(--t-fast) ease;
+}
+.settings-popup input:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--raised);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.settings-mono-input {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-popup .settings-telemetry {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.settings-popup .settings-telemetry li {
+  display: grid;
+  gap: 3px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.settings-popup .settings-telemetry li > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--quiet);
+}
+.settings-popup .settings-telemetry li > span > i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.settings-popup .settings-telemetry li > strong {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-popup .settings-key {
+  display: grid;
+  gap: 7px;
+}
+.settings-btn-row,
+.settings-popup .settings-agent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.settings-btn-row .primary,
+.settings-popup .settings-agent .primary {
+  flex: 1 1 auto;
+}
+
+/* ==========================================================================
+ * 화면 배치: 채팅을 아래 또는 오른쪽 패널에 둔다
+ *  - 에디터 오른쪽 위의 버튼 세 개: 왼쪽 목록 · 채팅 아래 · 채팅 오른쪽
+ *  - 오른쪽에 두면 4번째 열이 생기고, 왼쪽 경계를 끌어 너비를 바꾼다 (--chat-w)
+ * ========================================================================== */
+.layout-toggles {
+  grid-column: 3;
+  grid-row: 2;
+  align-self: start;
+  justify-self: end;
+  z-index: 6;
+  display: flex;
+  gap: 2px;
+  margin: 10px 14px 0 0;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--glass);
+  backdrop-filter: blur(16px) saturate(160%);
+  box-shadow: var(--shadow-soft);
+}
+.layout-toggles button,
+:root[data-theme='light'] .layout-toggles button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--quiet);
+  transition: background 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+.layout-toggles button svg {
+  width: 16px;
+  height: 16px;
+}
+.layout-toggles button:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--strong);
+}
+.layout-toggles button[aria-pressed='true'],
+:root[data-theme='light'] .layout-toggles button[aria-pressed='true'] {
+  border: 0;
+  box-shadow: none;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.layout-toggles button:disabled {
+  opacity: 0.35;
+}
+/* 버튼 묶음이 제목 줄 글자를 덮지 않게 */
+.crumbs {
+  padding-right: 136px;
+}
+
+/* 아래 띠: 접기 버튼 옆에 '오른쪽으로' 버튼 */
+.chat-bar {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.chat[data-open] .chat-bar .chat-toggle {
+  flex: 1;
+  justify-content: flex-start;
+}
+.chat-dock-btn {
+  margin-right: 10px;
+}
+
+/* 오른쪽 패널 */
+.app[data-chat='right'] {
+  grid-template-columns: 68px var(--side-w) minmax(0, 1fr) var(--chat-w, 360px);
+}
+.app[data-chat='right'] .chat {
+  grid-column: 4;
+  grid-row: 2 / 4;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-top: 0;
+  border-left: 1px solid var(--line);
+}
+.chat-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 52px;
+  padding: 0 10px 0 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--quiet);
+}
+.chat-head > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+.chat-head b {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--strong);
+}
+.chat-head span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.chat-head-gap {
+  flex: 1;
+}
+.app[data-chat='right'] .chat-log {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: 12px;
+}
+.app[data-chat='right'] .chat-form {
+  flex: none;
+  margin: 10px 12px 12px;
+}
+.app[data-chat='right'] .chat-msg p {
+  max-width: 100%;
+}
+.split-chat-side {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -5px;
+  width: 9px;
+  z-index: 7;
+}

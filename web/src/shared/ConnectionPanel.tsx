@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { RefreshCw, Settings, X } from 'lucide-react'
+import { KeyRound, RefreshCw, Settings, Trash2, User, X } from 'lucide-react'
 import { AgentConnect } from './AgentConnect'
 import { ServerAddressForm } from './ServerAddressForm'
 import { apiFetch, getTeamKey, saveTeamKey } from './connection'
@@ -9,7 +9,7 @@ import { useSyncAccess, useSyncStatus } from './sync'
 import { describeSync } from './syncAccess'
 
 /**
- * 설정: 내 이름, 서버·실시간 연결 상태, 팀 키.
+ * 설정: 내 이름, 서버·실시간 연결 상태, 팀 키 (+ 데스크톱 앱에서는 서버 주소·AI 에이전트).
  * 액티비티 바 맨 아래에 톱니바퀴와 상태 점만 둔다. 점 색: 초록 = 모두 연결, 노랑 = 확인 중, 빨강 = 하나라도 실패.
  * 팀 키 값은 화면에 다시 보여주지 않는다.
  */
@@ -118,18 +118,20 @@ export function ConnectionPanel() {
 
   const summary =
     check.phase === 'checking'
-      ? '서버 확인 중…'
+      ? '확인 중…'
       : check.phase === 'ok'
-        ? `서버 연결됨 (${check.mode === 'shared' ? '공유 모드' : '로컬 모드'})`
+        ? check.mode === 'shared'
+          ? '공유 모드'
+          : '로컬 모드'
         : check.phase === 'key'
           ? '팀 키 필요'
-          : '서버 연결 실패'
+          : '연결 실패'
   const serverTone: Tone = check.phase === 'ok' ? 'ok' : check.phase === 'checking' ? 'wait' : 'fail'
   const syncInfo = describeSync(sync, access)
   const syncTone: Tone = syncInfo.tone === 'ok' ? 'ok' : syncInfo.tone === 'fail' ? 'fail' : 'wait'
   const overall: Tone =
     serverTone === 'fail' || syncTone === 'fail' ? 'fail' : serverTone === 'ok' && syncTone === 'ok' ? 'ok' : 'wait'
-  const overallText = overall === 'ok' ? '모두 연결됨' : overall === 'wait' ? '연결 확인 중' : '연결 문제 있음'
+  const overallText = overall === 'ok' ? '모두 연결됨' : overall === 'wait' ? '확인 중' : '연결 확인 필요'
 
   return (
     <section className="connection settings" ref={root}>
@@ -146,76 +148,117 @@ export function ConnectionPanel() {
       {open && (
         <div className="connection-popup settings-popup" role="dialog" aria-label="설정">
           <div className="settings-head">
-            <h3>설정</h3>
-            <button type="button" className="icon-btn" aria-label="설정 닫기" onClick={() => setOpen(false)}>
-              <X />
-            </button>
-          </div>
-          <h4>내 이름</h4>
-          <input
-            key={me.name}
-            defaultValue={me.name}
-            maxLength={20}
-            placeholder="다른 사람에게 보일 이름"
-            aria-label="내 이름"
-            onBlur={(e) => e.target.value.trim() && setMyName(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && e.currentTarget.blur()}
-          />
-          <h4>연결 상태</h4>
-          <ul className="status-list">
-            <li>
-              <i style={{ background: TONE_COLOR[serverTone] }} />
-              <span>서버</span>
-              <strong>{summary}</strong>
-            </li>
-            <li>
-              <i style={{ background: TONE_COLOR[syncTone] }} />
-              <span>실시간</span>
-              <strong data-testid="sync-status">{syncInfo.text}</strong>
-            </li>
-          </ul>
-          {check.phase !== 'ok' && check.phase !== 'checking' && <p role="alert">{check.message}</p>}
-          {syncInfo.note && syncTone !== 'ok' && <p className="settings-note">{syncInfo.note}</p>}
-          <button
-            type="button"
-            className="settings-recheck"
-            onClick={() => void runCheck()}
-            disabled={check.phase === 'checking'}
-          >
-            <RefreshCw /> 다시 확인
-          </button>
-          <ServerAddressForm />
-          <h4>팀 키</h4>
-          <p>공유 모드의 팀 키는 {desktop() ? '이 앱' : '이 브라우저'}에 저장됩니다.</p>
-          <form className="settings-key" onSubmit={save}>
-            <label>
-              <input
-                type="password"
-                autoComplete="off"
-                aria-label="팀 키"
-                value={keyInput}
-                placeholder={hasKey ? '저장된 키 있음 (바꾸려면 입력)' : '공유 모드 팀 키'}
-                onChange={(e) => {
-                  setKeyInput(e.target.value)
-                  setSaveError(null)
-                }}
-              />
-            </label>
-            <button type="submit" disabled={keyInput.trim() === ''}>
-              저장하고 다시 연결
-            </button>
-            {hasKey && (
-              <button type="button" onClick={clear}>
-                저장된 키 지우기
+            <div className="settings-head-title">
+              <h3>설정</h3>
+              <span className="settings-pill" data-tone={overall}>
+                <i />
+                {overallText}
+              </span>
+            </div>
+            <div className="settings-head-actions">
+              <button
+                type="button"
+                className="icon-btn settings-recheck-icon"
+                title="연결 상태 다시 확인"
+                aria-label="연결 상태 다시 확인"
+                onClick={() => void runCheck()}
+                disabled={check.phase === 'checking'}
+                data-busy={check.phase === 'checking' || undefined}
+              >
+                <RefreshCw />
               </button>
-            )}
-          </form>
-          {saveError && (
-            <p role="alert" style={{ color: 'var(--danger)', margin: '6px 0 0' }}>
-              {saveError}
-            </p>
-          )}
-          <AgentConnect />
+              <button type="button" className="icon-btn" aria-label="설정 닫기" onClick={() => setOpen(false)}>
+                <X />
+              </button>
+            </div>
+          </div>
+
+          <div className="settings-body">
+            <div className="settings-card">
+              <div className="settings-card-head">
+                <User aria-hidden />
+                <h4>프로필 · 연결 상태</h4>
+              </div>
+              <div className="settings-profile-row">
+                <span className="settings-avatar-dot" style={{ background: me.color }} aria-hidden />
+                <input
+                  key={me.name}
+                  defaultValue={me.name}
+                  maxLength={20}
+                  placeholder="다른 사람에게 보일 이름"
+                  aria-label="내 이름"
+                  onBlur={(e) => e.target.value.trim() && setMyName(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && e.currentTarget.blur()}
+                />
+              </div>
+              <ul className="status-list settings-telemetry">
+                <li data-tone={serverTone}>
+                  <span>
+                    <i style={{ background: TONE_COLOR[serverTone] }} />
+                    서버
+                  </span>
+                  <strong>{summary}</strong>
+                </li>
+                <li data-tone={syncTone}>
+                  <span>
+                    <i style={{ background: TONE_COLOR[syncTone] }} />
+                    실시간
+                  </span>
+                  <strong data-testid="sync-status">{syncInfo.text}</strong>
+                </li>
+              </ul>
+              {check.phase !== 'ok' && check.phase !== 'checking' && (
+                <p className="settings-alert" role="alert">
+                  {check.message}
+                </p>
+              )}
+              {syncInfo.note && syncTone !== 'ok' && <p className="settings-note">{syncInfo.note}</p>}
+            </div>
+
+            <div className="settings-card">
+              <ServerAddressForm />
+              <div className="settings-sub">
+                <div className="settings-card-head">
+                  <KeyRound aria-hidden />
+                  <h4>팀 키</h4>
+                  {hasKey && <span className="settings-tag">저장됨</span>}
+                </div>
+                <p className="settings-desc">공유 모드 키는 {desktop() ? '이 앱' : '이 브라우저'}에만 보관됩니다.</p>
+                <form className="settings-key" onSubmit={save}>
+                  <label>
+                    <input
+                      type="password"
+                      autoComplete="off"
+                      aria-label="팀 키"
+                      value={keyInput}
+                      placeholder={hasKey ? '저장된 키 있음 (바꾸려면 입력)' : '공유 모드 팀 키'}
+                      onChange={(e) => {
+                        setKeyInput(e.target.value)
+                        setSaveError(null)
+                      }}
+                    />
+                  </label>
+                  <div className="settings-btn-row">
+                    <button type="submit" className="primary" disabled={keyInput.trim() === ''}>
+                      저장하고 다시 연결
+                    </button>
+                    {hasKey && (
+                      <button type="button" className="settings-btn-danger" onClick={clear} title="저장된 팀 키 지우기">
+                        <Trash2 aria-hidden /> 지우기
+                      </button>
+                    )}
+                  </div>
+                </form>
+                {saveError && (
+                  <p className="settings-alert" role="alert">
+                    {saveError}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <AgentConnect />
+          </div>
         </div>
       )}
     </section>

@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { ArrowDown, ArrowUp, Check, ChevronRight, MessageSquare, Pencil, Plus, Sparkles, StickyNote, Trash2, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowDown, ArrowUp, ArrowUpRight, Check, ChevronRight, MessageSquare, Pencil, Plus, Sparkles, StickyNote, Trash2, X } from 'lucide-react'
 import { useCanvases } from '../plan/store'
 import { Splitter } from '../../shared/Splitter'
 import { SpecAi } from './SpecAi'
@@ -17,6 +17,7 @@ import {
   type BuildStatus,
   type Feature,
   type LineField,
+  type SpecSource,
 } from './specStore'
 
 const SECTIONS: { field: LineField; title: string; hint: string }[] = [
@@ -85,21 +86,21 @@ function FeatureArticle({
   last,
   editing,
   onEdit,
-  onOpenCanvas,
+  onOpenSource,
 }: {
   feature: Feature
   index: number
   last: boolean
   editing: boolean
   onEdit: (on: boolean) => void
-  onOpenCanvas: (id: string) => void
+  onOpenSource: (source: SpecSource) => void
 }) {
   const canvases = useCanvases()
   const canvasName = (id: string) => canvases.find((c) => c.id === id)?.name
   const status = statusOf(feature)
 
   return (
-    <article className="spec-feature" id={`spec-${feature.id}`} data-editing={editing || undefined}>
+    <article className="spec-feature" id={`spec-${feature.id}`} data-feature-id={feature.id} data-editing={editing || undefined}>
       <header>
         <span className="spec-no">{number(index)}</span>
         {editing ? (
@@ -242,17 +243,23 @@ function FeatureArticle({
             <ul>
               {feature.sources.map((source, i) => {
                 const name = canvasName(source.canvas)
+                const hint = !name
+                  ? '지워진 캔버스입니다'
+                  : source.item
+                    ? `'${name}' 캔버스의 해당 카드로 이동`
+                    : `'${name}' 캔버스의 채팅으로 이동`
                 return (
                   <li key={i}>
                     <button
                       className="chip"
                       disabled={!name}
-                      title={name ? `기획방에서 '${name}' 캔버스 열기` : '지워진 캔버스입니다'}
-                      onClick={() => onOpenCanvas(source.canvas)}
+                      title={hint}
+                      onClick={() => onOpenSource(source)}
                     >
                       {source.item ? <StickyNote aria-hidden /> : <MessageSquare aria-hidden />}
                       <b>{name ?? '지워진 캔버스'}</b>
                       <span>{source.text}</span>
+                      {name && <ArrowUpRight className="spec-chip-go" aria-hidden />}
                     </button>
                   </li>
                 )
@@ -269,17 +276,42 @@ function FeatureArticle({
  * 기능 명세: 왼쪽에 기능 목록, 오른쪽에 문서.
  * 기획방에서 정한 것을 기능 단위로 읽고, 안 정한 것에 답하고, AI가 구현한 뒤 돌려 적은 것을 확인한다.
  */
-export function SpecTab({ onOpenCanvas }: { onOpenCanvas: (id: string) => void }) {
+export function SpecTab({ onOpenSource }: { onOpenSource: (source: SpecSource) => void }) {
   const features = useFeatures()
   const meta = useSpecMeta()
   const [ai, setAi] = useState(false)
+  const [activeId, setActiveId] = useState<string | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
   const [editingOverview, setEditingOverview] = useState(false)
+  const docRef = useRef<HTMLDivElement>(null)
+
   const openCount = features.reduce((sum, f) => sum + f.open.length, 0)
   const builtCount = features.filter((f) => statusOf(f) === 'built').length
   const staleCount = features.filter((f) => statusOf(f) === 'stale').length
 
-  const jump = (id: string) => document.getElementById(`spec-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  // 스크롤 위치에 따라 왼쪽 목차의 현재 기능 표시를 맞춘다.
+  useEffect(() => {
+    const root = docRef.current
+    if (!root || features.length === 0) return
+    const cards = [...root.querySelectorAll<HTMLElement>('.spec-feature[data-feature-id]')]
+    if (cards.length === 0) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+        const topId = visible[0]?.target.getAttribute('data-feature-id')
+        if (topId) setActiveId(topId)
+      },
+      { root, rootMargin: '-8% 0px -70% 0px', threshold: 0 },
+    )
+    cards.forEach((card) => observer.observe(card))
+    return () => observer.disconnect()
+  }, [features])
+
+  const jump = (id: string) => {
+    setActiveId(id)
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    document.getElementById(`spec-${id}`)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+  }
   const add = () => {
     const id = addFeature()
     setEditing(id)
@@ -307,9 +339,10 @@ export function SpecTab({ onOpenCanvas }: { onOpenCanvas: (id: string) => void }
         <ol className="spec-outline">
           {features.map((f, i) => {
             const status = statusOf(f)
+            const current = (activeId ?? features[0]?.id) === f.id
             return (
               <li key={f.id}>
-                <button onClick={() => jump(f.id)} title={STATUS[status]}>
+                <button data-active={current || undefined} onClick={() => jump(f.id)} title={STATUS[status]}>
                   <span className="spec-no">{number(i)}</span>
                   <b>{f.title || '이름 없는 기능'}</b>
                   {f.open.length > 0 && <small title="아직 안 정한 것">{f.open.length}</small>}
@@ -347,13 +380,22 @@ export function SpecTab({ onOpenCanvas }: { onOpenCanvas: (id: string) => void }
             </span>
           )}
         </div>
-        <div className="spec-doc">
+        <div className="spec-doc" ref={docRef}>
           {features.length === 0 ? (
-            <div className="tree-empty">
+            <div className="spec-empty">
+              <h3>아직 정리된 명세가 없어요</h3>
               <p>
-                아직 명세가 없습니다. 기획방에 기획을 적은 뒤 왼쪽의 <b>AI로 정리</b>를 누르면, 캔버스와 채팅을 읽고 기능 단위로 정리한 명세를 제안합니다.
+                기획방에 기획을 적은 뒤 왼쪽의 <b>AI로 정리</b>를 누르면, 캔버스와 채팅을 읽고 기능 단위로 정리한 명세를 제안합니다.
               </p>
               <p>제안은 바로 들어가지 않습니다. 읽어 보고 고른 것만 명세가 됩니다.</p>
+              <div className="spec-empty-actions">
+                <button className="primary" onClick={() => setAi(true)}>
+                  <Sparkles aria-hidden /> AI로 정리
+                </button>
+                <button onClick={add}>
+                  <Plus aria-hidden /> 직접 기능 추가
+                </button>
+              </div>
             </div>
           ) : (
             <>
@@ -388,7 +430,7 @@ export function SpecTab({ onOpenCanvas }: { onOpenCanvas: (id: string) => void }
                   last={i === features.length - 1}
                   editing={editing === f.id}
                   onEdit={(on) => setEditing(on ? f.id : null)}
-                  onOpenCanvas={onOpenCanvas}
+                  onOpenSource={onOpenSource}
                 />
               ))}
               <button className="spec-add" onClick={add}>
