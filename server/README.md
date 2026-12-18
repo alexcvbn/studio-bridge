@@ -92,6 +92,8 @@ node start.cjs --share
 - `server/.env`에 팀 키가 없으면 새로 만들어 적는다. 키 값은 화면에 나오지 않으니 파일에서 확인한다. 인터넷에 열 때는 12자 이상이어야 한다.
 - 서버 PC의 앱은 서버 주소를 비워 두고 팀 키만 넣는다.
 - 주소는 켤 때마다 바뀌고, 터미널을 끄면 닫힌다. 서버 PC가 잠들어도 끊긴다.
+- 주소가 나온 뒤 실제로 열리기까지 1~3분 걸릴 수 있다. 창에 "접속 주소" 상자가 뜰 때까지 기다린다(최대 4분). 계속 안 열리면 Ctrl+C 뒤 터널 방식을 바꿔 다시 켠다: Windows PowerShell `$env:STUDIO_BRIDGE_TUNNEL_PROTOCOL='http2'; node start.cjs --share`, Mac `STUDIO_BRIDGE_TUNNEL_PROTOCOL=http2 node start.cjs --share`
+- Windows에서 이 PC 브라우저로만 주소가 안 열리면 `ipconfig /flushdns`를 한 번 실행한다.
 - 이 방식에서는 서버를 127.0.0.1에만 연다. 같은 네트워크의 팀원도 인터넷 주소로 들어온다. 방화벽이나 공유기는 건드리지 않는다.
 - 두 서버가 키 없는 요청을 거절하는 것을 확인한 뒤에만 주소를 연다. 중계 확인: `node share-check.cjs`
 - Cloudflare 임시 주소는 시험·개발용이라 항상 켜져 있다는 보장이 없고, 동시에 처리 중인 요청은 200개까지다. 트래픽은 Cloudflare를 지나간다.
