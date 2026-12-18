@@ -183,7 +183,9 @@ function tunnelUrl(line) {
 
 /** 터널을 연다. 주소가 나오면 onUrl(주소), 꺼지면 onExit(마지막 오류 줄). 자식 프로세스를 돌려준다. */
 function startTunnel({ bin, port, onUrl, onExit }) {
-  const child = spawn(bin, ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${port}`], {
+  // QUIC(UDP)이 막힌 망에서는 STUDIO_BRIDGE_TUNNEL_PROTOCOL=http2로 TCP를 쓴다.
+  const protocol = /^(quic|http2|auto)$/.test(process.env.STUDIO_BRIDGE_TUNNEL_PROTOCOL || '') ? ['--protocol', process.env.STUDIO_BRIDGE_TUNNEL_PROTOCOL] : []
+  const child = spawn(bin, ['tunnel', '--no-autoupdate', ...protocol, '--url', `http://127.0.0.1:${port}`], {
     stdio: ['ignore', 'pipe', 'pipe'],
     detached: process.platform !== 'win32',
     windowsHide: true,
