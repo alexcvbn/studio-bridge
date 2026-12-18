@@ -103,7 +103,7 @@ async function main() {
   ok('웹 화면이 없으면 켜지 않고 이유를 알린다', failed)
 
   const d = settings.load(dir, {})
-  ok('설정이 없으면 이 PC 주소', d.apiUrl === settings.DEFAULTS.apiUrl && d.syncUrl === settings.DEFAULTS.syncUrl)
+  ok('설정이 없으면 팀 서버 주소', d.apiUrl === `http://${settings.TEAM_HOST}:8000` && d.syncUrl === `ws://${settings.TEAM_HOST}:1234` && settings.hostShown(d) === settings.TEAM_HOST)
   fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ apiUrl: 'http://10.0.0.5:8000/', syncUrl: 'javascript:alert(1)' }))
   const f = settings.load(dir, {})
   ok('설정 파일의 주소를 쓰고, 이상한 주소는 버린다', f.apiUrl === 'http://10.0.0.5:8000' && f.syncUrl === settings.DEFAULTS.syncUrl)
@@ -118,7 +118,8 @@ async function main() {
   const v6 = settings.save(sdir, { host: '2001:db8::1' })
   ok('IPv6 주소는 대괄호로 감싸 저장한다', v6.apiUrl === 'http://[2001:db8::1]:8000' && v6.syncUrl === 'ws://[2001:db8::1]:1234' && settings.hostShown(v6) === '2001:db8::1')
   ok('알아볼 수 없는 주소는 저장하지 않는다', ['a b', 'http://', 'user:pw@host', '::::'].every((bad) => Boolean(settings.save(sdir, { host: bad }).error)) && settings.load(sdir, {}).apiUrl === 'http://[2001:db8::1]:8000')
-  ok('빈 칸으로 저장하면 이 PC 주소로 돌아간다', settings.save(sdir, { host: '' }).apiUrl === settings.DEFAULTS.apiUrl && settings.load(sdir, {}).syncUrl === settings.DEFAULTS.syncUrl && settings.hostShown(settings.load(sdir, {})) === '')
+  ok('빈 칸으로 저장하면 이 PC의 서버를 쓴다 (팀 서버로 돌아가지 않는다)', settings.save(sdir, { host: '' }).apiUrl === settings.LOCAL.apiUrl && settings.load(sdir, {}).syncUrl === settings.LOCAL.syncUrl && settings.hostShown(settings.load(sdir, {})) === '')
+  ok('팀 서버 주소를 넣으면 팀 서버로 돌아간다', settings.save(sdir, { host: settings.TEAM_HOST }).apiUrl === settings.DEFAULTS.apiUrl)
   const net = settings.save(sdir, { host: ' https://a-b-c.trycloudflare.com/ ' })
   const netLoaded = settings.load(sdir, {})
   ok('인터넷 주소(https)는 포트 없이 서버·실시간에 같이 쓴다', !net.error && netLoaded.apiUrl === 'https://a-b-c.trycloudflare.com' && netLoaded.syncUrl === 'wss://a-b-c.trycloudflare.com')

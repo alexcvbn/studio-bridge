@@ -96,7 +96,7 @@ function setupServerSettings() {
   handle('server:get', () => {
     const conf = settings.load(dir)
     const lock = settings.locked()
-    return { ...conf, host: settings.hostShown(conf), locked: lock.apiUrl || lock.syncUrl }
+    return { ...conf, host: settings.hostShown(conf), teamHost: settings.TEAM_HOST, locked: lock.apiUrl || lock.syncUrl }
   })
   handle('server:set', (input) => {
     const saved = settings.save(dir, input)

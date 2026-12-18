@@ -56,9 +56,11 @@ export function ServerAddressForm() {
       <div className="settings-card-head">
         <Server aria-hidden />
         <h4>서버 주소</h4>
-        <span className="settings-tag">{saved.host ? '원격 · 팀 서버' : '이 PC'}</span>
+        <span className="settings-tag">{!saved.host ? '이 PC' : saved.host === saved.teamHost ? '팀 서버' : '원격 · 다른 서버'}</span>
       </div>
-      <p className="settings-desc">서버를 켠 사람이 알려 준 주소를 넣습니다. 비우면 이 PC에 연결합니다.</p>
+      <p className="settings-desc">
+        처음에는 팀 서버에 연결합니다. 다른 서버는 알려 받은 주소를 넣고, 비우면 이 PC에서 켠 서버에 연결합니다.
+      </p>
       <form className="settings-key" onSubmit={(e) => void submit(e)}>
         <label>
           <input
@@ -79,6 +81,11 @@ export function ServerAddressForm() {
           <button type="submit" className="primary" disabled={busy || saved.locked || !changed}>
             {busy ? '다시 시작하는 중…' : '저장하고 다시 시작'}
           </button>
+          {saved.teamHost && host.trim() !== saved.teamHost && (
+            <button type="button" disabled={busy || saved.locked} onClick={() => setHost(saved.teamHost ?? '')}>
+              팀 서버 주소 넣기
+            </button>
+          )}
         </div>
       </form>
       {saved.locked && <p className="settings-note">앱을 켤 때 주소를 정해 두어서 여기서는 바꿀 수 없습니다.</p>}

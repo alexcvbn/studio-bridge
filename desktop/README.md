@@ -19,7 +19,8 @@ npm run icon     # assets/icon.svg를 고친 뒤 icon.png를 다시 그린다
 
 ## 접속할 서버 주소
 
-기본값은 이 PC다(API `http://127.0.0.1:8000`, 동기화 `ws://127.0.0.1:1234`). 바꾸려면 셋 중 하나.
+기본값은 팀이 클라우드에 올려 둔 서버다(`desktop/settings.cjs`의 `TEAM_HOST`, 올리는 방법은 `deploy/`). 처음 깐 사람은 팀 키만 넣으면 된다.
+이 PC에서 켠 서버(`node start.cjs`)를 쓰려면 화면의 주소 칸을 비우고 저장한다. 바꾸는 방법은 셋.
 
 - 화면의 설정 → "서버 주소"에 주소 하나를 넣고 "저장하고 다시 시작".
   - 다른 네트워크: 서버 PC에서 `node start.cjs --share`가 알려 주는 `https://….trycloudflare.com` 주소. (`server/README.md`의 "다른 네트워크에서도 접속하기")

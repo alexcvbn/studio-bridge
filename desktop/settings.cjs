@@ -1,9 +1,12 @@
 /**
  * 앱이 접속할 서버 주소를 정한다.
  *
- * 우선순위: 환경 변수 → 설정 파일(사용자 데이터 폴더의 settings.json) → 기본값(이 PC).
- *   STUDIO_BRIDGE_API_URL   제품 API 서버 (기본 http://127.0.0.1:8000)
- *   STUDIO_BRIDGE_SYNC_URL  동기화 서버 (기본 ws://127.0.0.1:1234)
+ * 우선순위: 환경 변수 → 설정 파일(사용자 데이터 폴더의 settings.json) → 기본값(팀 서버).
+ *   STUDIO_BRIDGE_API_URL   제품 API 서버
+ *   STUDIO_BRIDGE_SYNC_URL  동기화 서버
+ *
+ * 기본값은 팀이 클라우드에 올려 둔 서버(deploy/)다. 앱을 처음 깐 사람은 팀 키만 넣으면 된다.
+ * 이 PC에서 켠 서버(node start.cjs)를 쓰려면 화면의 주소 칸을 비우고 저장한다.
  *
  * 팀 키는 여기서 다루지 않는다. 화면의 연결 패널에서 넣고 앱 안에만 저장된다.
  */
@@ -11,7 +14,11 @@
 const fs = require('node:fs')
 const path = require('node:path')
 
-const DEFAULTS = { apiUrl: 'http://127.0.0.1:8000', syncUrl: 'ws://127.0.0.1:1234' }
+/** 팀 서버. 서버를 옮기면 이 주소만 바꾼다. */
+const TEAM_HOST = '136.115.208.113'
+const DEFAULTS = { apiUrl: `http://${TEAM_HOST}:8000`, syncUrl: `ws://${TEAM_HOST}:1234` }
+/** 이 PC에서 켠 서버 */
+const LOCAL = { apiUrl: 'http://127.0.0.1:8000', syncUrl: 'ws://127.0.0.1:1234' }
 
 function valid(value, schemes) {
   if (typeof value !== 'string') return ''
@@ -92,7 +99,7 @@ function hostShown(conf) {
 /**
  * 화면에서 받은 서버 주소를 설정 파일에 적는다.
  * 인터넷 주소(https)는 서버와 실시간이 같은 주소다. 컴퓨터 주소(IP)는 서버 8000번, 실시간 1234번으로 정한다.
- * 빈 칸은 이 PC. 알아볼 수 없는 주소면 적지 않고 이유를 돌려준다.
+ * 빈 칸은 이 PC(설정 파일에 그렇게 적는다). 알아볼 수 없는 주소면 적지 않고 이유를 돌려준다.
  * (포트를 바꿔 쓰는 경우는 settings.json이나 환경 변수로 두 주소를 직접 적는다)
  */
 function save(dir, input) {
@@ -100,8 +107,8 @@ function save(dir, input) {
   const internet = internetOrigin(text)
   const host = text === '' || internet ? '' : hostOf(text)
   if (text !== '' && !internet && !host) return { error: '주소를 알아볼 수 없습니다. 서버를 켠 사람이 알려 준 주소를 그대로 넣으세요. (예: https://….trycloudflare.com)' }
-  const apiUrl = internet || (host ? `http://${host}:8000` : DEFAULTS.apiUrl)
-  const syncUrl = internet ? internet.replace(/^https/, 'wss') : host ? `ws://${host}:1234` : DEFAULTS.syncUrl
+  const apiUrl = internet || (host ? `http://${host}:8000` : LOCAL.apiUrl)
+  const syncUrl = internet ? internet.replace(/^https/, 'wss') : host ? `ws://${host}:1234` : LOCAL.syncUrl
   try {
     fs.mkdirSync(dir, { recursive: true })
     fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ apiUrl, syncUrl }, null, 2))
@@ -111,4 +118,4 @@ function save(dir, input) {
   return { apiUrl, syncUrl }
 }
 
-module.exports = { load, save, locked, hostOf, internetOrigin, hostShown, DEFAULTS }
+module.exports = { load, save, locked, hostOf, internetOrigin, hostShown, DEFAULTS, LOCAL, TEAM_HOST }
