@@ -2,7 +2,8 @@
 /**
  * 서버·동기화·웹을 한꺼번에 켠다. 저장소 최상위 폴더에서:
  *
- *     node start.cjs
+ *     node start.cjs            이 PC(팀 키가 있으면 같은 네트워크)에서 쓴다
+ *     node start.cjs --share    어느 네트워크에서나 접속할 수 있는 인터넷 주소도 같이 연다 (share.cjs)
  *
  * - Ctrl+C 한 번으로 셋이 같이 꺼진다. 하나가 먼저 꺼지면 나머지도 끈다.
  * - server/.env에 STUDIO_BRIDGE_TEAM_KEY가 있으면 공유 모드로 켠다(동기화에도 같은 키, 웹은 다른 PC에서 열 수 있게).
@@ -14,10 +15,12 @@ const fs = require('node:fs')
 const net = require('node:net')
 const path = require('node:path')
 const readline = require('node:readline')
+const share = require('./share.cjs')
 
 const ROOT = __dirname
 const WINDOWS = process.platform === 'win32'
 const KEY = 'STUDIO_BRIDGE_TEAM_KEY'
+const SHARE = process.argv.includes('--share')
 
 const say = (text) => console.log(`\n▶ ${text}`)
 const stop = (text) => {
@@ -61,7 +64,19 @@ const listening = (port) =>
   })
 
 async function main() {
-  const key = teamKey()
+  let key = teamKey()
+  let cloudflared = ''
+  if (SHARE) {
+    cloudflared = share.findCloudflared()
+    if (!cloudflared) stop(`인터넷 주소를 열려면 cloudflared가 필요합니다. 한 번만 설치하고 다시 실행하세요.\n  ${share.INSTALL_HINT}`)
+    if (!key) {
+      if (KEY in process.env) stop(`${KEY}가 빈 값입니다. 인터넷에 열 때는 팀 키가 꼭 있어야 합니다.`)
+      key = share.newKey()
+      share.appendKey(path.join(ROOT, 'server', '.env'), KEY, key)
+      say('팀 키를 새로 만들어 server/.env에 적었습니다.')
+    }
+    if (key.length < share.MIN_SHARE_KEY) stop(`인터넷에 열 때는 팀 키가 ${share.MIN_SHARE_KEY}자 이상이어야 합니다. (server/.env의 ${KEY})`)
+  }
   const shared = key !== ''
   const apiPort = Number.parseInt(process.env.STUDIO_BRIDGE_PORT || '8000', 10)
   const syncPort = Number.parseInt(process.env.PORT || '1234', 10)
@@ -74,7 +89,7 @@ async function main() {
   const parts = [
     { name: '서버', dir: 'server', port: apiPort, cmd: 'uv', args: ['run', 'python', '-m', 'app.serve'] },
     { name: '동기화', dir: 'sync', port: syncPort, cmd: 'npm', args: ['start'] },
-    { name: '웹', dir: 'web', port: webPort, cmd: 'npm', args: ['run', shared ? 'dev:shared' : 'dev'] },
+    { name: '웹', dir: 'web', port: webPort, cmd: 'npm', args: ['run', shared && !SHARE ? 'dev:shared' : 'dev'] },
   ]
 
   for (const part of parts) {
@@ -95,13 +110,17 @@ async function main() {
 
   const env = { ...process.env, PYTHONUNBUFFERED: '1' }
   if (shared) env[KEY] = key
+  // 밖에서는 암호화된 인터넷 주소로만 들어오게 한다. 서버는 이 PC 안에서만 연다.
+  if (SHARE) env.STUDIO_BRIDGE_HOST = env.HOST = '127.0.0.1'
   if (apiPort !== 8000 && !env.STUDIO_BRIDGE_API_TARGET) env.STUDIO_BRIDGE_API_TARGET = `http://127.0.0.1:${apiPort}`
   if (syncPort !== 1234 && !env.VITE_SYNC_URL && !shared) env.VITE_SYNC_URL = `ws://localhost:${syncPort}`
 
-  say(shared ? '공유 모드로 켭니다 (팀 키 있음). 주소는 아래 [서버] 줄에 나옵니다.' : '이 PC에서만 쓰는 로컬 모드로 켭니다.')
+  if (SHARE) say('서버를 켜고 인터넷 주소를 엽니다…')
+  else say(shared ? '공유 모드로 켭니다 (팀 키 있음). 주소는 아래 [서버] 줄에 나옵니다.' : '이 PC에서만 쓰는 로컬 모드로 켭니다.')
 
   let stopping = false
   let exitCode = 0
+  let gateway = null
   const children = []
 
   const kill = (child, signal) => {
@@ -119,8 +138,15 @@ async function main() {
     if (stopping) return
     stopping = true
     console.log('\n■ 끄는 중…')
+    if (gateway) void gateway.close()
     for (const child of children) kill(child, 'SIGTERM')
     setTimeout(() => children.forEach((child) => kill(child, 'SIGKILL')), 5000).unref()
+  }
+
+  const finish = () => {
+    if (!children.every((c) => c.exitCode !== null || c.signalCode !== null)) return
+    console.log('■ 모두 껐습니다.')
+    process.exit(exitCode)
   }
 
   for (const part of parts) {
@@ -147,14 +173,45 @@ async function main() {
         exitCode = 1
         stopAll()
       }
-      if (children.every((c) => c.exitCode !== null || c.signalCode !== null)) {
-        console.log('■ 모두 껐습니다.')
-        process.exit(exitCode)
-      }
+      finish()
     })
   }
 
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, stopAll)
+
+  const openToInternet = async () => {
+    gateway = await share.startGateway({ apiPort, syncPort })
+    if (stopping) return void gateway.close()
+    // 터널로 온 요청은 이 PC에서 온 것처럼 보인다. 두 서버가 키를 확인하는지 보고 나서 연다.
+    if (!(await share.requiresKey(gateway.port, key))) {
+      console.error('\n실행 중단: 서버가 팀 키를 확인하지 않아 인터넷 주소를 열지 않았습니다.')
+      exitCode = 1
+      return stopAll()
+    }
+    if (stopping) return
+    const tunnel = share.startTunnel({
+      bin: cloudflared,
+      port: gateway.port,
+      onUrl: async (url) => {
+        const open = await share.waitUntilOpen(url, { stopped: () => stopping })
+        if (stopping) return
+        console.log('\n════════════════════════════════════════════════════')
+        console.log(`  접속 주소   ${url}`)
+        console.log(`  팀 키       server/.env의 ${KEY} 값`)
+        console.log('════════════════════════════════════════════════════')
+        console.log('  팀원: 앱 설정(톱니바퀴) → 서버 주소와 팀 키에 넣으면 어느 네트워크에서나 접속됩니다.')
+        console.log('  이 PC: 서버 주소는 비워 두고 팀 키만 넣습니다.')
+        console.log('  주소는 이 창을 끄면 닫히고, 다시 켜면 바뀝니다. 컴퓨터가 잠들어도 끊깁니다.')
+        if (!open) console.log('  ※ 아직 밖에서 답을 확인하지 못했습니다. 1분쯤 뒤에 접속해 보세요.')
+      },
+      onExit: (why) => {
+        children.splice(children.indexOf(tunnel), 1)
+        if (stopping) return finish()
+        console.error(`\n[인터넷] 주소가 닫혔습니다. 이 PC에서는 계속 쓸 수 있습니다. 다시 열려면 Ctrl+C 뒤에 다시 실행하세요.${why ? `\n  ${why}` : ''}`)
+      },
+    })
+    children.push(tunnel)
+  }
 
   const deadline = Date.now() + 90_000
   while (!stopping && Date.now() < deadline) {
@@ -162,6 +219,13 @@ async function main() {
     if (up.every(Boolean)) {
       console.log(`\n✔ 모두 켜졌습니다 → http://localhost:${webPort}`)
       console.log('  끄려면 이 창에서 Ctrl+C')
+      if (SHARE) {
+        await openToInternet().catch((err) => {
+          console.error(`\n실행 중단: 인터넷 주소를 열지 못했습니다. ${err.message}`)
+          exitCode = 1
+          stopAll()
+        })
+      }
       return
     }
     await new Promise((resolve) => setTimeout(resolve, 400))

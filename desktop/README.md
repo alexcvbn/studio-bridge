@@ -20,7 +20,9 @@ npm run icon     # assets/icon.svg를 고친 뒤 icon.png를 다시 그린다
 
 기본값은 이 PC다(API `http://127.0.0.1:8000`, 동기화 `ws://127.0.0.1:1234`). 바꾸려면 셋 중 하나.
 
-- 화면의 설정 → "서버 주소"에 서버를 켠 컴퓨터의 주소(IP) 하나를 넣고 "저장하고 다시 시작". 서버는 8000번, 실시간은 1234번으로 붙는다. IPv6 주소도 그대로 넣으면 된다. 포트를 바꿔 쓸 때는 아래 두 방법으로.
+- 화면의 설정 → "서버 주소"에 주소 하나를 넣고 "저장하고 다시 시작".
+  - 다른 네트워크: 서버 PC에서 `node start.cjs --share`가 알려 주는 `https://….trycloudflare.com` 주소. (`server/README.md`의 "다른 네트워크에서도 접속하기")
+  - 같은 네트워크: 서버를 켠 컴퓨터의 IP. 서버는 8000번, 실시간은 1234번으로 붙는다. IPv6 주소도 그대로 넣으면 된다. 포트를 바꿔 쓸 때는 아래 두 방법으로.
 - 환경 변수 `STUDIO_BRIDGE_API_URL`, `STUDIO_BRIDGE_SYNC_URL`
 - 사용자 데이터 폴더의 `settings.json` (Mac: `~/Library/Application Support/Studio Bridge/settings.json`)
 

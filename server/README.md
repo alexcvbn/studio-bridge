@@ -80,6 +80,22 @@ Windows PowerShell은 각 터미널에서 `$env:STUDIO_BRIDGE_TEAM_KEY = '<팀 �
 | 위 막대에 빨간 "접속 거절: 팀 키…" | 키 미입력·오타 | 톱니바퀴에서 키 다시 저장 |
 | 위 막대에 빨간 "실시간 서버에 연결할 수 없음" | sync 꺼짐, sync를 키 없이 띄움, 1234 방화벽 | sync를 같은 키로 `npm start`, 1234 허용 |
 
+### 다른 네트워크에서도 접속하기 (인터넷 주소)
+
+서버 PC에서 [cloudflared](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/)를 한 번 설치하고(Mac `brew install cloudflared`, Windows `winget install --id Cloudflare.cloudflared`) 최상위 폴더에서:
+
+```bash
+node start.cjs --share
+```
+
+- 서버·동기화·웹을 켜고 `https://….trycloudflare.com` 주소를 보여 준다. 팀원은 데스크톱 앱 설정의 서버 주소와 팀 키에 넣는다. 네트워크가 달라도 되고, 팀원 PC에는 따로 설치할 것이 없다.
+- `server/.env`에 팀 키가 없으면 새로 만들어 적는다. 키 값은 화면에 나오지 않으니 파일에서 확인한다. 인터넷에 열 때는 12자 이상이어야 한다.
+- 서버 PC의 앱은 서버 주소를 비워 두고 팀 키만 넣는다.
+- 주소는 켤 때마다 바뀌고, 터미널을 끄면 닫힌다. 서버 PC가 잠들어도 끊긴다.
+- 이 방식에서는 서버를 127.0.0.1에만 연다. 같은 네트워크의 팀원도 인터넷 주소로 들어온다. 방화벽이나 공유기는 건드리지 않는다.
+- 두 서버가 키 없는 요청을 거절하는 것을 확인한 뒤에만 주소를 연다. 중계 확인: `node share-check.cjs`
+- Cloudflare 임시 주소는 시험·개발용이라 항상 켜져 있다는 보장이 없고, 동시에 처리 중인 요청은 200개까지다. 트래픽은 Cloudflare를 지나간다.
+
 거절할 때 서버는 사유 코드·보낸 곳 IP·경로만 기록한다. 키 값은 기록하지 않는다.
 
 ## AI로 명세 정리 (선택)

@@ -43,7 +43,10 @@ def main() -> None:
             f"다른 PC와 공유하려면 {KEY_ENV}에 팀 키를 넣고 다시 실행하세요."
         )
 
-    if settings.mode == "shared":
+    if settings.mode == "shared" and is_loopback(host):
+        # start.cjs --share: 밖에서는 인터넷 주소로만 들어온다. (share.cjs)
+        print("공유 모드: 팀 키가 있어야 제품 API를 쓸 수 있습니다. 이 PC 안에서만 엽니다.")
+    elif settings.mode == "shared":
         lan = lan_address() or "<서버 PC의 IP>"
         print("공유 모드: 팀 키가 있어야 제품 API를 쓸 수 있습니다.")
         print(f"  다른 PC의 Studio 서버 주소: http://{lan}:{port}")

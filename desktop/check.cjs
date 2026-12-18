@@ -119,6 +119,12 @@ async function main() {
   ok('IPv6 주소는 대괄호로 감싸 저장한다', v6.apiUrl === 'http://[2001:db8::1]:8000' && v6.syncUrl === 'ws://[2001:db8::1]:1234' && settings.hostShown(v6) === '2001:db8::1')
   ok('알아볼 수 없는 주소는 저장하지 않는다', ['a b', 'http://', 'user:pw@host', '::::'].every((bad) => Boolean(settings.save(sdir, { host: bad }).error)) && settings.load(sdir, {}).apiUrl === 'http://[2001:db8::1]:8000')
   ok('빈 칸으로 저장하면 이 PC 주소로 돌아간다', settings.save(sdir, { host: '' }).apiUrl === settings.DEFAULTS.apiUrl && settings.load(sdir, {}).syncUrl === settings.DEFAULTS.syncUrl && settings.hostShown(settings.load(sdir, {})) === '')
+  const net = settings.save(sdir, { host: ' https://a-b-c.trycloudflare.com/ ' })
+  const netLoaded = settings.load(sdir, {})
+  ok('인터넷 주소(https)는 포트 없이 서버·실시간에 같이 쓴다', !net.error && netLoaded.apiUrl === 'https://a-b-c.trycloudflare.com' && netLoaded.syncUrl === 'wss://a-b-c.trycloudflare.com')
+  ok('저장한 인터넷 주소를 그대로 보여 준다', settings.hostShown(netLoaded) === 'https://a-b-c.trycloudflare.com')
+  ok('https://를 빼고 넣은 임시 주소도 알아본다', settings.save(sdir, { host: 'a-b-c.trycloudflare.com' }).syncUrl === 'wss://a-b-c.trycloudflare.com')
+  ok('암호화되지 않는 http 주소를 https로 바꿔 적지 않는다', settings.save(sdir, { host: 'http://10.0.0.7' }).apiUrl === 'http://10.0.0.7:8000' && settings.internetOrigin('https://u:p@host') === '')
   ok('환경 변수로 고정된 주소를 알려 준다', settings.locked({ STUDIO_BRIDGE_API_URL: 'http://a:1' }).apiUrl && !settings.locked({}).syncUrl)
 
   // ---------- 에이전트 연결 (가짜 claude로) ----------

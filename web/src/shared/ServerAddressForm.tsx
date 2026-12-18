@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Server } from 'lucide-react'
 import { desktop, type ServerAddress } from './desktop'
 
 /**
  * 설정 창의 "서버 주소" 칸. 데스크톱 앱 안에서만 보인다.
  * 브라우저에서는 연 주소가 곧 서버라 필요 없다. 앱은 어느 컴퓨터의 서버에 붙을지 여기서 정한다.
- * 컴퓨터 주소 하나만 받는다. 서버(8000번)와 실시간(1234번) 주소는 앱이 만든다.
+ * 주소 하나만 받는다. 인터넷 주소(https)는 그대로 쓰고, IP면 서버(8000번)와 실시간(1234번) 주소를 앱이 만든다.
  */
 export function ServerAddressForm() {
   const server = desktop()?.server
@@ -51,16 +52,21 @@ export function ServerAddressForm() {
   }
 
   return (
-    <>
-      <h4>서버 주소</h4>
-      <p>서버를 켠 컴퓨터의 주소(IP)를 넣습니다. 비워 두면 이 PC의 서버를 씁니다.</p>
+    <div className="settings-sub settings-sub-divider">
+      <div className="settings-card-head">
+        <Server aria-hidden />
+        <h4>서버 주소</h4>
+        <span className="settings-tag">{saved.host ? '원격 · 팀 서버' : '이 PC'}</span>
+      </div>
+      <p className="settings-desc">서버를 켠 사람이 알려 준 주소를 넣습니다. 비우면 이 PC에 연결합니다.</p>
       <form className="settings-key" onSubmit={(e) => void submit(e)}>
         <label>
           <input
-            aria-label="서버 컴퓨터 주소"
+            className="settings-mono-input"
+            aria-label="서버 주소"
             value={host}
             disabled={saved.locked}
-            placeholder="예: 192.168.0.10 (비우면 이 PC)"
+            placeholder="https://….trycloudflare.com 또는 IP"
             spellCheck={false}
             autoCapitalize="off"
             onChange={(e) => {
@@ -69,12 +75,18 @@ export function ServerAddressForm() {
             }}
           />
         </label>
-        <button type="submit" disabled={busy || saved.locked || !changed}>
-          {busy ? '다시 시작하는 중…' : '저장하고 다시 시작'}
-        </button>
+        <div className="settings-btn-row">
+          <button type="submit" className="primary" disabled={busy || saved.locked || !changed}>
+            {busy ? '다시 시작하는 중…' : '저장하고 다시 시작'}
+          </button>
+        </div>
       </form>
       {saved.locked && <p className="settings-note">앱을 켤 때 주소를 정해 두어서 여기서는 바꿀 수 없습니다.</p>}
-      {error && <p role="alert">{error}</p>}
-    </>
+      {error && (
+        <p className="settings-alert" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   )
 }
