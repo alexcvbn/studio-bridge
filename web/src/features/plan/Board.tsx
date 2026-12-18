@@ -35,6 +35,7 @@ import type { FocusTarget } from '../../App'
 import { getMe, setCursor, usePeers } from '../../shared/me'
 import { imagesFrom, uploadImage } from '../../shared/uploads'
 import { newId } from '../../shared/sync'
+import { shortcut } from '../../shared/keys'
 import { useTheme } from '../../shared/theme'
 import { BoardContext } from './boardContext'
 import { contains, hitTest, resolveArrow, type Point, type Rect } from './geometry'
@@ -741,10 +742,10 @@ function BoardInner({
             <span>화살표</span>
           </button>
           <i className="tool-gap" />
-          <button className="icon" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기" disabled={!undoState.canUndo} onClick={undoOnce}>
+          <button className="icon" title={`되돌리기 (${shortcut('Z')})`} aria-label="되돌리기" disabled={!undoState.canUndo} onClick={undoOnce}>
             <Undo2 />
           </button>
-          <button className="icon" title="다시 하기 (Ctrl+Shift+Z)" aria-label="다시 하기" disabled={!undoState.canRedo} onClick={redoOnce}>
+          <button className="icon" title={`다시 하기 (${shortcut('Shift+Z')})`} aria-label="다시 하기" disabled={!undoState.canRedo} onClick={redoOnce}>
             <Redo2 />
           </button>
           <input
@@ -804,7 +805,7 @@ function BoardInner({
             </button>
             <button
               className="icon"
-              title="복제 (Ctrl+D)"
+              title={`복제 (${shortcut('D')})`}
               aria-label="복제"
               onClick={() => {
                 pasteCount = 0

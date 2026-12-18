@@ -7,6 +7,7 @@ import { initials, timeText, useMe } from '../../shared/me'
 import { imagesFrom, uploadImage } from '../../shared/uploads'
 import { oneLine } from '../spec/planText'
 import { markRead, promote, sendMessage, useChat, useUnread, type ChatMessage } from './chatStore'
+import { shortcut } from '../../shared/keys'
 
 /** 채팅 근거에 messageId가 없는 이전 명세용 텍스트 폴백 매칭 (planText.ts의 oneLine 규칙과 동일하게 줄바꿈을 ' / '로 맞춘다). */
 function findMatchingMessage(messages: ChatMessage[], focus: FocusTarget): ChatMessage | undefined {
@@ -187,7 +188,7 @@ export function ChatStrip({
           <button type="button" className="icon" title="채팅을 아래로 옮기기" aria-label="채팅을 아래로 옮기기" onClick={() => onDock?.('bottom')}>
             <PanelBottom />
           </button>
-          <button type="button" className="icon" title="채팅 숨기기 (Ctrl+J)" aria-label="채팅 숨기기" onClick={() => onDock?.('hidden')}>
+          <button type="button" className="icon" title={`채팅 숨기기 (${shortcut('J')})`} aria-label="채팅 숨기기" onClick={() => onDock?.('hidden')}>
             <X />
           </button>
         </header>
