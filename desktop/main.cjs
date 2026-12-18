@@ -15,6 +15,9 @@ const settings = require('./settings.cjs')
 // 같은 앱을 두 번 켜면 먼저 켠 창을 앞으로 가져온다.
 if (!app.requestSingleInstanceLock()) app.quit()
 
+// Windows: 작업 표시줄에서 설치한 앱과 같은 아이콘·이름으로 묶이게 한다. (package.json의 appId)
+if (process.platform === 'win32') app.setAppUserModelId('dev.studiobridge.desktop')
+
 // 앱 화면의 주소. 바꾸면 사용자가 저장해 둔 이름과 팀 키가 보이지 않게 된다.
 const PORT = 47821
 
@@ -33,6 +36,10 @@ function createWindow(origin, syncUrl) {
     title: 'Studio Bridge',
     backgroundColor: '#0d1018',
     show: false,
+    // Windows·Linux: 창 위의 메뉴 줄(File Edit View…)을 숨긴다. Alt를 누르면 잠깐 보인다. 단축키는 그대로 된다.
+    autoHideMenuBar: true,
+    // 개발 모드에서도 작업 표시줄에 앱 아이콘이 보이게 한다. (설치한 앱은 exe 안의 아이콘을 쓴다)
+    ...(process.platform !== 'darwin' && !app.isPackaged ? { icon: path.join(__dirname, 'assets', 'icon.png') } : {}),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,

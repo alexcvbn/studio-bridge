@@ -154,7 +154,15 @@ function findCloudflared(env = process.env) {
   if (env.STUDIO_BRIDGE_CLOUDFLARED) return fs.existsSync(env.STUDIO_BRIDGE_CLOUDFLARED) ? env.STUDIO_BRIDGE_CLOUDFLARED : ''
   const name = process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared'
   const dirs = (env.PATH || env.Path || '').split(path.delimiter)
-  if (process.platform === 'win32') dirs.push('C:\\Program Files (x86)\\cloudflared', 'C:\\Program Files\\cloudflared')
+  if (process.platform === 'win32') {
+    // winget은 Program Files나 WinGet\Links에 둔다. 설치한 창의 PATH가 아직 옛것이어도 찾게 직접 본다.
+    const local = env.LOCALAPPDATA || env.LocalAppData
+    dirs.push(
+      path.join(env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'cloudflared'),
+      path.join(env.ProgramFiles || 'C:\\Program Files', 'cloudflared'),
+      ...(local ? [path.join(local, 'Microsoft', 'WinGet', 'Links')] : []),
+    )
+  }
   else dirs.push('/opt/homebrew/bin', '/usr/local/bin')
   return dirs.filter(Boolean).map((dir) => path.join(dir, name)).find((file) => fs.existsSync(file)) || ''
 }
@@ -163,7 +171,7 @@ const INSTALL_HINT =
   process.platform === 'darwin'
     ? 'brew install cloudflared'
     : process.platform === 'win32'
-      ? 'winget install --id Cloudflare.cloudflared'
+      ? 'winget install --id Cloudflare.cloudflared  (설치한 뒤 터미널을 새로 여세요)'
       : 'https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/'
 
 /** cloudflared가 적는 줄에서 임시 주소를 꺼낸다. (api.trycloudflare.com은 주소를 받아 오는 곳이라 뺀다) */
