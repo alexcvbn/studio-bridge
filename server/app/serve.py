@@ -3,6 +3,7 @@
 - 팀 키(STUDIO_BRIDGE_TEAM_KEY)가 없으면 로컬 모드: 127.0.0.1에서만 연다.
 - 팀 키가 있으면 공유 모드: 0.0.0.0에서 열어 같은 네트워크의 다른 PC가 접속할 수 있다.
 - STUDIO_BRIDGE_HOST·STUDIO_BRIDGE_PORT로 바꿀 수 있다. 로컬 모드에서 외부 주소로 열려고 하면 멈춘다.
+  STUDIO_BRIDGE_HOST=:: 이면 IPv6와 IPv4를 같이 받는다. (휴대폰 핫스팟처럼 IPv6만 주는 망에서 공유할 때)
 - 공유 운영은 --reload 없이 띄운다. 키 값은 화면에 출력하지 않는다.
 """
 
@@ -56,6 +57,16 @@ def main() -> None:
         print(f".env에서 읽음: {', '.join(LOADED_FROM_ENV_FILE)}")
     has_ai_key = bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
     print("AI로 명세 정리: " + ("사용 가능 (AI 키 있음)" if has_ai_key else "꺼짐 (server/.env에 ANTHROPIC_API_KEY를 넣으면 켜집니다)"))
+
+    if host == "::":
+        # IPv6와 IPv4를 한 소켓으로 같이 받는다. (IPv6 전용 망의 다른 PC + 이 PC의 127.0.0.1)
+        # uvicorn에 "::"만 주면 OS에 따라 IPv6만 받아서 이 PC의 웹과 앱이 붙지 못한다.
+        sock = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+        sock.bind(("::", port))
+        uvicorn.Server(uvicorn.Config("app.main:app")).run(sockets=[sock])
+        return
 
     uvicorn.run("app.main:app", host=host, port=port)
 
