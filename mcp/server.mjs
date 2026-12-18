@@ -10,6 +10,8 @@
  * 환경변수
  *   SYNC_URL                 동기화 서버 주소 (기본 ws://127.0.0.1:1234)
  *   STUDIO_BRIDGE_TEAM_KEY   공유 모드의 팀 키. 없으면 server/.env에서 읽는다. 값은 출력하지 않는다.
+ *   STUDIO_BRIDGE_CONNECTION_FILE  데스크톱 앱이 적어 두는 접속 파일({ syncUrl, teamKey }).
+ *                            앱이 등록할 때 쓴다. 위 두 변수가 있으면 그쪽이 먼저다.
  *   STUDIO_BRIDGE_AGENT      구현 기록에 남길 이름 (기본 AI)
  *
  * MCP는 표준 출력으로 말한다. 사람이 볼 기록은 표준 오류(console.error)로만 낸다.
@@ -25,7 +27,20 @@ import * as Y from 'yjs'
 import { z } from 'zod'
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
-const SYNC_URL = process.env.SYNC_URL || 'ws://127.0.0.1:1234'
+
+/** 데스크톱 앱이 적어 둔 접속 파일. 없거나 읽지 못하면 null. */
+function connectionFile() {
+  const file = process.env.STUDIO_BRIDGE_CONNECTION_FILE
+  if (!file) return null
+  try {
+    const data = JSON.parse(fs.readFileSync(file, 'utf8'))
+    return { syncUrl: typeof data.syncUrl === 'string' ? data.syncUrl : '', teamKey: typeof data.teamKey === 'string' ? data.teamKey.trim() : '' }
+  } catch {
+    return { syncUrl: '', teamKey: '' }
+  }
+}
+const FROM_APP = connectionFile()
+const SYNC_URL = process.env.SYNC_URL || FROM_APP?.syncUrl || 'ws://127.0.0.1:1234'
 const ROOM = 'studio-bridge/main'
 const AGENT = (process.env.STUDIO_BRIDGE_AGENT || 'AI').slice(0, 40)
 const MAX_LINES = 30
@@ -33,6 +48,8 @@ const MAX_LINES = 30
 function teamKey() {
   const name = 'STUDIO_BRIDGE_TEAM_KEY'
   if (name in process.env) return process.env[name].trim()
+  // 앱이 등록한 경우에는 앱이 아는 키만 쓴다. (저장소의 server/.env를 찾지 않는다)
+  if (FROM_APP) return FROM_APP.teamKey
   try {
     const text = fs.readFileSync(path.join(ROOT, 'server', '.env'), 'utf8').replace(/^﻿/, '')
     for (const raw of text.split(/\r?\n/)) {
@@ -76,7 +93,7 @@ function ready() {
     }
     const timer = setTimeout(() => {
       waiting.delete(done)
-      reject(new Error(`Studio Bridge의 동기화 서버(${SYNC_URL})에 연결하지 못했습니다. 저장소에서 node start.cjs로 앱을 켜 두었는지, 공유 모드라면 팀 키가 맞는지 확인하세요.`))
+      reject(new Error(`Studio Bridge의 동기화 서버(${SYNC_URL})에 연결하지 못했습니다. Studio Bridge 서버가 켜져 있는지, 공유 모드라면 팀 키가 맞는지 확인하세요.`))
     }, 8000)
     waiting.add(done)
   })

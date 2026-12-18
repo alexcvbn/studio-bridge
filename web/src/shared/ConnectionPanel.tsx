@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { RefreshCw, Settings, X } from 'lucide-react'
+import { AgentConnect } from './AgentConnect'
+import { ServerAddressForm } from './ServerAddressForm'
 import { apiFetch, getTeamKey, saveTeamKey } from './connection'
+import { desktop } from './desktop'
 import { setMyName, useMe } from './me'
 import { useSyncAccess, useSyncStatus } from './sync'
 import { describeSync } from './syncAccess'
@@ -181,8 +184,9 @@ export function ConnectionPanel() {
           >
             <RefreshCw /> 다시 확인
           </button>
+          <ServerAddressForm />
           <h4>팀 키</h4>
-          <p>공유 모드의 팀 키는 이 브라우저에 저장됩니다.</p>
+          <p>공유 모드의 팀 키는 {desktop() ? '이 앱' : '이 브라우저'}에 저장됩니다.</p>
           <form className="settings-key" onSubmit={save}>
             <label>
               <input
@@ -211,6 +215,7 @@ export function ConnectionPanel() {
               {saveError}
             </p>
           )}
+          <AgentConnect />
         </div>
       )}
     </section>

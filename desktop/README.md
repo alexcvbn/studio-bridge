@@ -1,0 +1,59 @@
+# desktop · Studio Bridge 데스크톱 앱
+
+웹 화면(`web/`)을 Electron 창에 띄운다. 서버(`server/`)와 동기화 서버(`sync/`)는 앱에 들어 있지 않고,
+이 PC나 팀 서버에 따로 켜져 있어야 한다.
+
+## 실행
+
+```bash
+npm install
+node node_modules/electron/install.js   # npm이 설치 스크립트를 막았을 때 한 번만
+npm run dev      # 웹을 빌드하고 창을 연다
+npm run check    # 앱 안 서버와 설정 확인
+npm run build:mcp  # 명세용 MCP를 파일 하나로 묶는다 (build/mcp/server.mjs). 개발 모드에서 에이전트 연결을 쓰려면 필요
+npm run pack     # out/ 아래에 앱으로 묶는다 (설치 파일 없이)
+npm run dist     # 설치 파일을 만든다: Mac dmg(arm64·x64), Windows exe(x64)
+npm run icon     # assets/icon.svg를 고친 뒤 icon.png를 다시 그린다
+```
+
+## 접속할 서버 주소
+
+기본값은 이 PC다(API `http://127.0.0.1:8000`, 동기화 `ws://127.0.0.1:1234`). 바꾸려면 셋 중 하나.
+
+- 화면의 설정 → "서버 주소"에 넣고 "저장하고 다시 시작"
+- 환경 변수 `STUDIO_BRIDGE_API_URL`, `STUDIO_BRIDGE_SYNC_URL`
+- 사용자 데이터 폴더의 `settings.json` (Mac: `~/Library/Application Support/Studio Bridge/settings.json`)
+
+```json
+{ "apiUrl": "http://192.168.0.10:8000", "syncUrl": "ws://192.168.0.10:1234" }
+```
+
+팀 키는 화면의 설정(연결 패널)에서 넣는다.
+
+## AI 에이전트에 연결
+
+설정(톱니바퀴) → "AI 에이전트" → **에이전트에 연결**. 앱이 Claude Code에 명세용 MCP(`studio-bridge-spec`)를 사용자 범위로 등록한다.
+그 뒤 새로 연 Claude Code에서 명세를 읽을 수 있다. 터미널에서 `claude mcp add`를 칠 필요가 없다.
+
+- MCP는 앱에 들어 있고, 에이전트가 앱의 실행 파일을 Node로 돌려 켠다. PC에 Node가 없어도 된다.
+- 등록 내용에는 동기화 주소와 팀 키를 넣지 않는다. 앱의 사용자 데이터 폴더에 있는 `agent-connection.json`(나만 읽을 수 있음)에 두고 MCP가 켜질 때 읽는다.
+- 앱을 다른 폴더로 옮기면 "다시 연결 필요"로 바뀐다. 다시 연결을 누르면 된다.
+- Claude Code가 설치돼 있어야 한다. 다른 에이전트(Cursor 등)는 아직 지원하지 않는다.
+
+## 구조
+
+- `main.cjs` 창을 만든다. 화면 코드는 Node 기능을 쓰지 못한다(격리, 샌드박스).
+- `local-server.cjs` 127.0.0.1의 빈 포트에서 화면을 내주고 `/api`를 서버로 넘긴다.
+- `preload.cjs` 화면에 동기화 서버 주소와 에이전트 연결 기능만 알려 준다.
+- `settings.cjs` 서버 주소를 정한다.
+- `agent.cjs` Claude Code에 명세용 MCP를 등록하고 지운다.
+
+## 설치 파일
+
+서명이 없어서 처음 열 때 경고가 뜬다.
+
+- Mac: 앱을 응용 프로그램 폴더로 옮긴 뒤 우클릭 → 열기. 막히면 시스템 설정 → 개인정보 보호 및 보안 → "그래도 열기".
+- Windows: "Windows의 PC 보호" 창에서 추가 정보 → 실행.
+
+2026-12-18 확인: Mac(arm64) dmg에서 꺼낸 앱이 열리고, 서버·실시간 연결, 에이전트 연결, 다시 켜도 저장한 값이 남는 것까지 확인.
+아직 확인하지 않은 것: Mac x64 dmg와 Windows exe를 실제 기기에서 설치하고 여는 것.

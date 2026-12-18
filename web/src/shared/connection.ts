@@ -4,6 +4,7 @@
  * - 제품 API: 지금 연 웹 주소의 `/api`. Vite 개발 서버가 같은 PC의 8000번 서버로 넘긴다.
  *   그래서 다른 PC에서 http://서버IP:5173 으로 열어도 API는 같은 서버로 간다.
  * - 보드 동기화(WS): 지금 연 웹 주소의 호스트, 1234번 포트. VITE_SYNC_URL로 바꿀 수 있다.
+ *   데스크톱 앱(desktop/) 안에서는 앱이 알려 주는 주소를 먼저 쓴다.
  * - 팀 키: 사용자가 연결 패널에 입력해 이 브라우저에만 저장한다. 웹 빌드(VITE_ 변수)에 넣지 않는다.
  *   HTTP는 X-StudioBridge-Key 헤더, WS는 브라우저가 헤더를 붙일 수 없어 연결 주소의 key 값으로 보낸다.
  */
@@ -42,6 +43,8 @@ export function apiFetch(input: string, init?: RequestInit): Promise<Response> {
 
 /** 보드 동기화 서버 주소. 웹을 연 호스트와 같은 호스트를 쓴다. */
 export function syncUrl(): string {
+  const desktop = (window as { studioBridgeDesktop?: { syncUrl?: string } }).studioBridgeDesktop?.syncUrl
+  if (desktop) return desktop
   const configured = import.meta.env.VITE_SYNC_URL
   if (configured) return configured
   const scheme = location.protocol === 'https:' ? 'wss' : 'ws'

@@ -265,6 +265,14 @@
 .settings-key label {
   flex: 1 1 100%;
 }
+.status-agent span {
+  width: auto;
+}
+.settings-agent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 
 /* ---------- 이름 묻기 ---------- */
 .name-prompt {
