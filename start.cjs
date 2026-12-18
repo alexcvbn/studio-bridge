@@ -58,9 +58,10 @@ function teamKey() {
   return ''
 }
 
-const listening = (port) =>
+// 이 PC 안에서 그 포트가 열렸는지 본다. Windows의 Vite는 localhost를 IPv6(::1)로만 열 때가 있어 둘 다 본다.
+const listeningOn = (port, host) =>
   new Promise((resolve) => {
-    const socket = net.connect({ port, host: '127.0.0.1' })
+    const socket = net.connect({ port, host })
     const done = (answer) => {
       socket.destroy()
       resolve(answer)
@@ -70,6 +71,7 @@ const listening = (port) =>
     socket.once('timeout', () => done(false))
     socket.once('error', () => done(false))
   })
+const listening = async (port) => (await listeningOn(port, '127.0.0.1')) || listeningOn(port, '::1')
 
 async function main() {
   let key = teamKey()
