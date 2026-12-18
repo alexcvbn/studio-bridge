@@ -44,13 +44,45 @@ function locked(env = process.env) {
   }
 }
 
-/** 화면에서 받은 주소를 설정 파일에 적는다. 잘못된 주소면 적지 않고 이유를 돌려준다. 빈 칸은 기본값(이 PC). */
+/**
+ * 사람이 넣은 "서버 컴퓨터 주소"에서 호스트만 꺼낸다. 알아볼 수 없으면 ''.
+ * 받는 모양: 192.168.0.10 · my-mac.local · 2001:db8::1 · [2001:db8::1] · http://192.168.0.10:8000 (앞머리와 포트는 버린다)
+ */
+function hostOf(input) {
+  let text = typeof input === 'string' ? input.trim() : ''
+  if (!text) return ''
+  text = text.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').split(/[/?#]/)[0]
+  // 대괄호 없는 IPv6는 콜론이 둘 이상이다. 그대로 감싼다. (포트를 붙였을 수 없다)
+  if (!text.startsWith('[') && (text.match(/:/g) || []).length >= 2) text = `[${text}]`
+  try {
+    const url = new URL(`http://${text}`)
+    return url.username || url.password ? '' : url.hostname
+  } catch {
+    return ''
+  }
+}
+
+/** 지금 주소가 "한 컴퓨터의 기본 포트"면 그 컴퓨터 주소를, 이 PC면 ''을 돌려준다. (화면의 칸에 보여 줄 값) */
+function hostShown(conf) {
+  try {
+    const host = new URL(conf.apiUrl).hostname
+    return ['127.0.0.1', 'localhost', '[::1]'].includes(host) ? '' : host.replace(/^\[|\]$/g, '')
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * 화면에서 받은 서버 컴퓨터 주소를 설정 파일에 적는다. 서버는 8000번, 실시간은 1234번으로 정한다.
+ * 빈 칸은 이 PC. 알아볼 수 없는 주소면 적지 않고 이유를 돌려준다.
+ * (포트를 바꿔 쓰는 경우는 settings.json이나 환경 변수로 두 주소를 직접 적는다)
+ */
 function save(dir, input) {
-  const text = (value) => (typeof value === 'string' ? value.trim() : '')
-  const apiUrl = text(input?.apiUrl) === '' ? DEFAULTS.apiUrl : valid(input.apiUrl, ['http:', 'https:'])
-  const syncUrl = text(input?.syncUrl) === '' ? DEFAULTS.syncUrl : valid(input.syncUrl, ['ws:', 'wss:'])
-  if (!apiUrl) return { error: '서버 주소는 http:// 또는 https:// 로 시작해야 합니다.' }
-  if (!syncUrl) return { error: '실시간 주소는 ws:// 또는 wss:// 로 시작해야 합니다.' }
+  const text = typeof input?.host === 'string' ? input.host.trim() : ''
+  const host = text === '' ? '' : hostOf(text)
+  if (text !== '' && !host) return { error: '주소를 알아볼 수 없습니다. 서버를 켠 컴퓨터의 IP를 넣으세요. (예: 192.168.0.10)' }
+  const apiUrl = host ? `http://${host}:8000` : DEFAULTS.apiUrl
+  const syncUrl = host ? `ws://${host}:1234` : DEFAULTS.syncUrl
   try {
     fs.mkdirSync(dir, { recursive: true })
     fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ apiUrl, syncUrl }, null, 2))
@@ -60,4 +92,4 @@ function save(dir, input) {
   return { apiUrl, syncUrl }
 }
 
-module.exports = { load, save, locked, DEFAULTS }
+module.exports = { load, save, locked, hostOf, hostShown, DEFAULTS }

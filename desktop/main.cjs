@@ -86,7 +86,11 @@ function setupAgent(conf) {
 
 function setupServerSettings() {
   const dir = app.getPath('userData')
-  handle('server:get', () => ({ ...settings.load(dir), locked: settings.locked() }))
+  handle('server:get', () => {
+    const conf = settings.load(dir)
+    const lock = settings.locked()
+    return { ...conf, host: settings.hostShown(conf), locked: lock.apiUrl || lock.syncUrl }
+  })
   handle('server:set', (input) => {
     const saved = settings.save(dir, input)
     if (saved.error) return saved

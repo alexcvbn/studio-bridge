@@ -16,10 +16,12 @@ export type AgentStatus = {
 }
 
 export type ServerAddress = {
+  /** 서버를 켠 컴퓨터의 주소. 이 PC면 빈 값 */
+  host?: string
   apiUrl: string
   syncUrl: string
-  /** 앱을 켤 때 환경 변수로 정해져 화면에서 바꿀 수 없는 주소 */
-  locked?: { apiUrl: boolean; syncUrl: boolean }
+  /** 앱을 켤 때 환경 변수로 정해져 화면에서 바꿀 수 없음 */
+  locked?: boolean
   error?: string
 }
 
@@ -28,7 +30,7 @@ export type Desktop = {
   server?: {
     get: () => Promise<ServerAddress>
     /** 저장에 성공하면 앱이 곧 다시 켜진다. */
-    set: (value: { apiUrl: string; syncUrl: string }) => Promise<ServerAddress>
+    set: (host: string) => Promise<ServerAddress>
   }
   agent?: {
     status: () => Promise<AgentStatus>

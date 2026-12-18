@@ -13,7 +13,7 @@ contextBridge.exposeInMainWorld('studioBridgeDesktop', {
   server: {
     get: () => ipcRenderer.invoke('server:get'),
     /** 저장에 성공하면 앱이 곧 다시 켜진다. */
-    set: (value) => ipcRenderer.invoke('server:set', { apiUrl: String(value?.apiUrl ?? ''), syncUrl: String(value?.syncUrl ?? '') }),
+    set: (host) => ipcRenderer.invoke('server:set', { host: String(host ?? '') }),
   },
   agent: {
     status: () => ipcRenderer.invoke('agent:status'),

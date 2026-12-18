@@ -111,10 +111,14 @@ async function main() {
   ok('환경 변수가 설정 파일보다 먼저', e.syncUrl === 'ws://10.0.0.5:1234')
 
   const sdir = path.join(dir, 'save')
-  const saved = settings.save(sdir, { apiUrl: ' http://10.0.0.7:8000/ ', syncUrl: 'ws://10.0.0.7:1234' })
-  ok('화면에서 받은 주소를 저장하고 다음에 그대로 읽는다', !saved.error && settings.load(sdir, {}).apiUrl === 'http://10.0.0.7:8000' && settings.load(sdir, {}).syncUrl === 'ws://10.0.0.7:1234')
-  ok('잘못된 주소는 저장하지 않는다', Boolean(settings.save(sdir, { apiUrl: 'ftp://x', syncUrl: '' }).error) && Boolean(settings.save(sdir, { apiUrl: '', syncUrl: 'http://x' }).error) && settings.load(sdir, {}).apiUrl === 'http://10.0.0.7:8000')
-  ok('빈 칸으로 저장하면 이 PC 주소로 돌아간다', settings.save(sdir, { apiUrl: '', syncUrl: '' }).apiUrl === settings.DEFAULTS.apiUrl && settings.load(sdir, {}).syncUrl === settings.DEFAULTS.syncUrl)
+  const saved = settings.save(sdir, { host: ' 10.0.0.7 ' })
+  ok('컴퓨터 주소 하나로 서버·실시간 주소를 만들어 저장한다', !saved.error && settings.load(sdir, {}).apiUrl === 'http://10.0.0.7:8000' && settings.load(sdir, {}).syncUrl === 'ws://10.0.0.7:1234')
+  const hosts = { 'my-mac.local': 'my-mac.local', 'http://10.0.0.7:8000/': '10.0.0.7', 'ws://10.0.0.7:1234': '10.0.0.7', '10.0.0.7:8000': '10.0.0.7', '2001:db8::1': '[2001:db8::1]', '[2001:db8::1]': '[2001:db8::1]', 'http://[2001:db8::1]:8000': '[2001:db8::1]' }
+  ok('앞머리·포트가 붙어 있어도, IPv6에 대괄호가 없어도 알아본다', Object.entries(hosts).every(([input, want]) => settings.hostOf(input) === want))
+  const v6 = settings.save(sdir, { host: '2001:db8::1' })
+  ok('IPv6 주소는 대괄호로 감싸 저장한다', v6.apiUrl === 'http://[2001:db8::1]:8000' && v6.syncUrl === 'ws://[2001:db8::1]:1234' && settings.hostShown(v6) === '2001:db8::1')
+  ok('알아볼 수 없는 주소는 저장하지 않는다', ['a b', 'http://', 'user:pw@host', '::::'].every((bad) => Boolean(settings.save(sdir, { host: bad }).error)) && settings.load(sdir, {}).apiUrl === 'http://[2001:db8::1]:8000')
+  ok('빈 칸으로 저장하면 이 PC 주소로 돌아간다', settings.save(sdir, { host: '' }).apiUrl === settings.DEFAULTS.apiUrl && settings.load(sdir, {}).syncUrl === settings.DEFAULTS.syncUrl && settings.hostShown(settings.load(sdir, {})) === '')
   ok('환경 변수로 고정된 주소를 알려 준다', settings.locked({ STUDIO_BRIDGE_API_URL: 'http://a:1' }).apiUrl && !settings.locked({}).syncUrl)
 
   // ---------- 에이전트 연결 (가짜 claude로) ----------
