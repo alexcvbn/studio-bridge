@@ -3196,6 +3196,7 @@ button.primary:disabled,
 }
 .app[data-chat='right'] .chat-form {
   flex: none;
+  width: auto;
   margin: 10px 12px 12px;
 }
 .app[data-chat='right'] .chat-msg p {

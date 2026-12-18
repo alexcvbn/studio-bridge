@@ -203,13 +203,14 @@ async function main() {
       return stopAll()
     }
     if (stopping) return
+    let tunnelExited = false
     const tunnel = share.startTunnel({
       bin: cloudflared,
       port: gateway.port,
       onUrl: async (url) => {
         say('인터넷 주소를 받았습니다. 밖에서 열리기까지 보통 1~3분 걸립니다. 열리면 여기에 주소를 보여 줍니다…')
-        const open = await share.waitUntilOpen(url, { stopped: () => stopping })
-        if (stopping) return
+        const open = await share.waitUntilOpen(url, { stopped: () => stopping || tunnelExited })
+        if (stopping || tunnelExited) return
         console.log('\n════════════════════════════════════════════════════')
         console.log(`  접속 주소   ${url}`)
         console.log(`  팀 키       server/.env의 ${KEY} 값`)
@@ -221,12 +222,14 @@ async function main() {
         if (WINDOWS) console.log('  ※ 이 PC 브라우저에서만 안 열리면 PowerShell에서 ipconfig /flushdns 를 한 번 실행하세요.')
       },
       onExit: (why) => {
-        children.splice(children.indexOf(tunnel), 1)
+        tunnelExited = true
+        const idx = children.indexOf(tunnel)
+        if (idx >= 0) children.splice(idx, 1)
         if (stopping) return finish()
         console.error(`\n[인터넷] 주소가 닫혔습니다. 이 PC에서는 계속 쓸 수 있습니다. 다시 열려면 Ctrl+C 뒤에 다시 실행하세요.${why ? `\n  ${why}` : ''}`)
       },
     })
-    children.push(tunnel)
+    if (!tunnelExited) children.push(tunnel)
   }
 
   const deadline = Date.now() + 90_000
