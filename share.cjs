@@ -15,6 +15,7 @@ const { spawn } = require('node:child_process')
 const crypto = require('node:crypto')
 const fs = require('node:fs')
 const http = require('node:http')
+const https = require('node:https')
 const path = require('node:path')
 
 /** 인터넷에 여는 주소라 같은 네트워크에서 쓸 때(8자)보다 길어야 한다. */
@@ -213,16 +214,52 @@ function startTunnel({ bin, port, onUrl, onExit }) {
   return child
 }
 
-/** 새 주소는 열리기까지 몇 초 걸린다. 밖에서 실제로 답할 때까지 기다린다. */
-async function waitUntilOpen(url, { tries = 20, delay = 3000, stopped = () => false } = {}) {
+/**
+ * 새 주소는 인터넷에 이름이 퍼지기까지 1~3분 걸린다. (Windows에서 재 보니 168초)
+ * 이 PC의 DNS로 너무 일찍 물어보면 "없는 주소"라는 답을 몇 분 동안 기억해서, 열린 뒤에도 이 PC에서만 안 열린다.
+ * 그래서 이름은 Cloudflare DNS(https)에 직접 묻고, 받은 IP로 /api/health를 불러 실제로 답하는지 본다.
+ */
+async function resolveOutside(hostname) {
+  try {
+    const res = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(hostname)}&type=A`, {
+      headers: { accept: 'application/dns-json' },
+      signal: AbortSignal.timeout(5000),
+    })
+    const answer = (await res.json()).Answer || []
+    return answer.find((a) => a.type === 1)?.data || ''
+  } catch {
+    return ''
+  }
+}
+
+function healthVia(url, ip) {
+  const { hostname } = new URL(url)
+  return new Promise((resolve) => {
+    const req = https.get(
+      {
+        host: hostname,
+        servername: hostname,
+        path: '/api/health',
+        timeout: 5000,
+        // 이 PC의 DNS를 거치지 않고 위에서 받은 IP로 바로 붙는다.
+        lookup: (_host, options, cb) => (options && options.all ? cb(null, [{ address: ip, family: 4 }]) : cb(null, ip, 4)),
+      },
+      (res) => {
+        res.resume()
+        resolve(res.statusCode === 200)
+      },
+    )
+    req.on('timeout', () => req.destroy())
+    req.on('error', () => resolve(false))
+  })
+}
+
+async function waitUntilOpen(url, { tries = 60, delay = 4000, stopped = () => false } = {}) {
+  const { hostname } = new URL(url)
   for (let i = 0; i < tries && !stopped(); i++) {
     await new Promise((resolve) => setTimeout(resolve, delay))
-    try {
-      const res = await fetch(`${url}/api/health`, { signal: AbortSignal.timeout(5000) })
-      if (res.ok) return true
-    } catch {
-      /* 아직 열리지 않았다 */
-    }
+    const ip = await resolveOutside(hostname)
+    if (ip && (await healthVia(url, ip))) return true
   }
   return false
 }

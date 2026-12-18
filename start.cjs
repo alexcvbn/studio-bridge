@@ -207,6 +207,7 @@ async function main() {
       bin: cloudflared,
       port: gateway.port,
       onUrl: async (url) => {
+        say('인터넷 주소를 받았습니다. 밖에서 열리기까지 보통 1~3분 걸립니다. 열리면 여기에 주소를 보여 줍니다…')
         const open = await share.waitUntilOpen(url, { stopped: () => stopping })
         if (stopping) return
         console.log('\n════════════════════════════════════════════════════')
@@ -216,7 +217,8 @@ async function main() {
         console.log('  팀원: 앱 설정(톱니바퀴) → 서버 주소와 팀 키에 넣으면 어느 네트워크에서나 접속됩니다.')
         console.log('  이 PC: 서버 주소는 비워 두고 팀 키만 넣습니다.')
         console.log('  주소는 이 창을 끄면 닫히고, 다시 켜면 바뀝니다. 컴퓨터가 잠들어도 끊깁니다.')
-        if (!open) console.log('  ※ 아직 밖에서 답을 확인하지 못했습니다. 1분쯤 뒤에 접속해 보세요.')
+        if (!open) console.log('  ※ 4분 동안 밖에서 답을 확인하지 못했습니다. 몇 분 뒤에 접속해 보고, 계속 안 되면 Ctrl+C 뒤 다시 켜세요.')
+        if (WINDOWS) console.log('  ※ 이 PC 브라우저에서만 안 열리면 PowerShell에서 ipconfig /flushdns 를 한 번 실행하세요.')
       },
       onExit: (why) => {
         children.splice(children.indexOf(tunnel), 1)
