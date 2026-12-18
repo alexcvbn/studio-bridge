@@ -12,7 +12,8 @@ npm run dev      # 웹을 빌드하고 창을 연다
 npm run check    # 앱 안 서버와 설정 확인
 npm run build:mcp  # 명세용 MCP를 파일 하나로 묶는다 (build/mcp/server.mjs). 개발 모드에서 에이전트 연결을 쓰려면 필요
 npm run pack     # out/ 아래에 앱으로 묶는다 (설치 파일 없이)
-npm run dist     # 설치 파일을 만든다: Mac dmg(arm64·x64), Windows exe(x64)
+npm run dist     # 지금 PC용 설치 파일을 만든다: Mac에서는 dmg(arm64·x64), Windows에서는 exe(x64)
+npm run dist:win # Mac에서 Windows exe도 만들 때 (Mac dmg는 Mac에서만 만들 수 있다)
 npm run icon     # assets/icon.svg를 고친 뒤 icon.png를 다시 그린다
 ```
 
