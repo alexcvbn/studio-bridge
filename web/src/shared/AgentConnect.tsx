@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Plug, Unplug } from 'lucide-react'
+import { Cpu, Plug, Unplug } from 'lucide-react'
 import { getTeamKey } from './connection'
 import { desktop, type AgentStatus } from './desktop'
 
@@ -40,43 +40,55 @@ export function AgentConnect() {
     }
   }
 
-  const tone = !status ? 'var(--warn)' : status.connected && !status.moved ? 'var(--ok)' : status.moved ? 'var(--warn)' : 'var(--quiet)'
+  const ready = Boolean(status?.connected && !status.moved)
+  const pillTone = !status ? 'wait' : ready ? 'ok' : status.moved ? 'wait' : 'idle'
   const text = !status
     ? '확인 중…'
     : !status.claude
-      ? 'Claude Code를 찾지 못함'
+      ? 'Claude Code 미설치'
       : status.moved
-        ? '다시 연결 필요 (앱 위치가 바뀜)'
+        ? '다시 연결 필요'
         : status.connected
           ? '연결됨'
           : '연결 안 됨'
 
   return (
-    <>
-      <h4>AI 에이전트</h4>
-      <ul className="status-list status-agent">
-        <li>
-          <i style={{ background: tone }} />
-          <span>Claude Code</span>
-          <strong data-testid="agent-status">{text}</strong>
-        </li>
-      </ul>
-      <p className="settings-note">
-        {status?.connected && !status.moved
-          ? '새로 연 Claude Code에서 이 앱의 명세를 읽을 수 있습니다. 예: "명세의 기능 목록 보여 줘"'
-          : '연결하면 Claude Code가 이 앱의 기능 명세를 읽고, 구현한 결과를 명세에 적을 수 있습니다.'}
+    <div className="settings-card settings-card-agent" data-connected={ready || undefined}>
+      <div className="settings-card-head">
+        <Cpu aria-hidden />
+        <h4>AI 에이전트 · MCP</h4>
+        <strong className="settings-pill" data-tone={pillTone} data-testid="agent-status">
+          <i />
+          {text}
+        </strong>
+      </div>
+      <p className="settings-desc">
+        {ready
+          ? '새로 연 Claude Code에서 이 앱의 명세를 바로 읽고 구현 결과를 보고할 수 있습니다.'
+          : status?.moved
+            ? '앱 위치가 바뀌었습니다. 아래 버튼으로 다시 연결해 주세요.'
+            : 'Claude Code에 명세용 MCP를 등록해 명세 읽기·구현 보고를 연결합니다.'}
       </p>
-      {status?.error && <p role="alert">{status.error}</p>}
+      {status?.error && (
+        <p className="settings-alert" role="alert">
+          {status.error}
+        </p>
+      )}
       <div className="settings-agent">
-        <button type="button" disabled={busy || !status || !status.claude || !status.mcpReady} onClick={() => void act(agent.connect)}>
-          <Plug /> {busy ? '처리 중…' : status?.connected ? '다시 연결' : '에이전트에 연결'}
+        <button
+          type="button"
+          className="primary"
+          disabled={busy || !status || !status.claude || !status.mcpReady}
+          onClick={() => void act(agent.connect)}
+        >
+          <Plug aria-hidden /> {busy ? '처리 중…' : status?.connected ? '다시 연결' : '에이전트에 연결'}
         </button>
         {status?.connected && (
-          <button type="button" disabled={busy} onClick={() => void act(agent.disconnect)}>
-            <Unplug /> 연결 끊기
+          <button type="button" className="settings-btn-danger" disabled={busy} onClick={() => void act(agent.disconnect)}>
+            <Unplug aria-hidden /> 연결 끊기
           </button>
         )}
       </div>
-    </>
+    </div>
   )
 }

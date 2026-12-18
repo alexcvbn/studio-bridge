@@ -18,6 +18,8 @@ export interface PlanRef {
   canvas: string
   /** 채팅에서 나온 근거면 null */
   item: string | null
+  /** 채팅에서 나온 근거일 때 메시지 ID */
+  message?: string | null
   /** 근거로 보여 줄 짧은 글 */
   text: string
 }
@@ -36,7 +38,7 @@ const CHAT_KEEP = 150
 const ROW = 28
 const FILL_NAMES = ['노랑', '살구', '초록', '파랑', '보라', '흰색', '회색']
 
-const oneLine = (text: string): string =>
+export const oneLine = (text: string): string =>
   text
     .split('\n')
     .map((line) => line.trim())
@@ -151,7 +153,7 @@ export function describePlan(canvases: Canvas[], items: Item[], chat: ChatMessag
         const ref = `${tag}-m${index + 1}`
         const text = oneLine(message.text)
         const name = message.author?.name || '이름 없음'
-        refs.set(ref, { canvas: canvas.id, item: null, text: snippet(`채팅 · ${name}: ${text}`) })
+        refs.set(ref, { canvas: canvas.id, item: null, message: message.id, text: snippet(`채팅 · ${name}: ${text}`) })
         out.push(`- [${ref}] ${name}: ${text}`)
         messageCount++
       })

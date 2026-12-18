@@ -4,6 +4,7 @@ import { Splitter } from '../../shared/Splitter'
 import { useSynced } from '../../shared/sync'
 import { usePeers } from '../../shared/me'
 import { deleteChatOf } from '../chat/chatStore'
+import type { FocusTarget } from '../../App'
 import { Board } from './Board'
 import { addCanvas, deleteCanvas, itemsOf, moveCanvas, renameCanvas, useCanvases } from './store'
 
@@ -11,9 +12,13 @@ import { addCanvas, deleteCanvas, itemsOf, moveCanvas, renameCanvas, useCanvases
 export function PlanTab({
   canvasId,
   onOpenCanvas,
+  focusTarget,
+  onFocusConsumed,
 }: {
   canvasId: string | null
   onOpenCanvas: (id: string) => void
+  focusTarget?: FocusTarget | null
+  onFocusConsumed?: (seq: number) => void
 }) {
   const canvases = useCanvases()
   const peers = usePeers()
@@ -131,7 +136,7 @@ export function PlanTab({
               <b>{current.name}</b>
             </div>
             <div className="editor-body">
-              <Board key={current.id} canvasId={current.id} />
+              <Board key={current.id} canvasId={current.id} focusTarget={focusTarget} onFocusConsumed={onFocusConsumed} />
             </div>
           </>
         ) : (

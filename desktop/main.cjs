@@ -31,7 +31,7 @@ function createWindow(origin, syncUrl) {
     minWidth: 960,
     minHeight: 600,
     title: 'Studio Bridge',
-    backgroundColor: '#17151c',
+    backgroundColor: '#0d1018',
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -104,6 +104,13 @@ function setupServerSettings() {
 }
 
 async function boot() {
+  if (process.platform === 'darwin' && !app.isPackaged && app.dock) {
+    try {
+      app.dock.setIcon(path.join(__dirname, 'assets', 'icon.png'))
+    } catch {
+      /* 아이콘 파일이 없어도 실행은 이어 간다 */
+    }
+  }
   const conf = settings.load(app.getPath('userData'))
   try {
     server = await localServer.start({ webDir: webDir(), apiUrl: conf.apiUrl, port: PORT })
