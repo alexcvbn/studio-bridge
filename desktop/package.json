@@ -1,0 +1,81 @@
+{
+  "name": "studio-bridge-desktop",
+  "productName": "Studio Bridge",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Studio Bridge 데스크톱 앱",
+  "main": "main.cjs",
+  "scripts": {
+    "build:web": "npm --prefix ../web run build",
+    "start": "electron .",
+    "dev": "npm run build:web && electron .",
+    "check": "node check.cjs",
+    "pack": "npm run build:web && npm run build:mcp && electron-builder --dir",
+    "dist": "npm run build:web && npm run build:mcp && electron-builder",
+    "dist:mac": "npm run build:web && npm run build:mcp && electron-builder --mac",
+    "dist:win": "npm run build:web && npm run build:mcp && electron-builder --win",
+    "build:mcp": "esbuild ../mcp/server.mjs --bundle --platform=node --format=esm --target=node20 --external:bufferutil --external:utf-8-validate --banner:js=\"import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);\" --outfile=build/mcp/server.mjs --log-level=warning",
+    "icon": "electron make-icon.cjs"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2"
+  },
+  "build": {
+    "appId": "dev.studiobridge.desktop",
+    "productName": "Studio Bridge",
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "local-server.cjs",
+      "settings.cjs",
+      "agent.cjs"
+    ],
+    "extraResources": [
+      {
+        "from": "../web/dist",
+        "to": "web"
+      },
+      {
+        "from": "build/mcp",
+        "to": "mcp"
+      }
+    ],
+    "directories": {
+      "output": "out",
+      "buildResources": "assets"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "identity": null,
+      "icon": "assets/icon.png",
+      "category": "public.app-category.productivity"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png"
+    },
+    "artifactName": "StudioBridge-${version}-${os}-${arch}.${ext}",
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "Studio Bridge"
+    }
+  }
+}

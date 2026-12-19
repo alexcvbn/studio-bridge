@@ -1,319 +1,302 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import {
-  X,
-  Code2,
-  FileStack,
-  FolderTree,
-  Inbox,
-  Layers2,
-  PanelRight,
-  Plus,
-  RefreshCw,
-  Search,
-  Workflow,
-} from 'lucide-react'
-import { BoardView } from './features/board'
-import { fetchTargets, type TargetInfo } from './features/board/targetsApi'
-import type { CardKind } from './features/board/types'
-import { FeatureView } from './features/features/FeatureView'
-import { createFeature } from './features/features/featuresApi'
-import { MaterialLibrary } from './features/materials/MaterialLibrary'
-import { SourceUidSearch } from './features/materials/SourceUidSearch'
-import { ConnectionPanel } from './shared/ConnectionPanel'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { Blocks, FileText, Moon, PanelBottom, PanelLeft, PanelLeftClose, PanelLeftOpen, PanelRight, PenLine, Radio, Sun, TriangleAlert, Users } from 'lucide-react'
 import './App.css'
-import './theme-flat.css'
+import { ChatStrip } from './features/chat/ChatStrip'
+import { PlanTab } from './features/plan/PlanTab'
+import { useCanvases } from './features/plan/store'
+import { SpecTab } from './features/spec/SpecTab'
+import type { SpecSource } from './features/spec/specStore'
+import { ConnectionPanel } from './shared/ConnectionPanel'
+import { initials, setMyName, setWhere, useMe, usePeers } from './shared/me'
+import { useSyncAccess, useSyncStatus } from './shared/sync'
+import { describeSync } from './shared/syncAccess'
+import { setTheme, useTheme } from './shared/theme'
+import { shortcut } from './shared/keys'
 
-type Selection = { kind: CardKind; id: string }
-type Pane = 'explorer' | 'board' | 'inspector'
+export interface FocusTarget {
+  canvasId: string
+  itemId: string | null
+  messageId?: string | null
+  text?: string
+  seq: number
+}
+
+type Tab = 'plan' | 'spec'
+const CANVAS_KEY = 'studio-bridge.canvas'
+const SIDE_KEY = 'studio-bridge.sideOpen'
+const CHAT_KEY = 'studio-bridge.chatDock'
+
+/** 채팅을 어디에 둘지: 에디터 아래, 오른쪽 패널, 또는 숨김 */
+export type ChatDock = 'bottom' | 'right' | 'hidden'
+const rememberedChat = (): { dock: ChatDock; last: 'bottom' | 'right' } => {
+  try {
+    const v = localStorage.getItem(CHAT_KEY) ?? ''
+    const [dock, last] = v.split(':')
+    const okLast = last === 'right' ? 'right' : 'bottom'
+    return { dock: dock === 'right' || dock === 'hidden' ? dock : 'bottom', last: dock === 'right' ? 'right' : okLast }
+  } catch {
+    return { dock: 'bottom', last: 'bottom' }
+  }
+}
+
+function rememberedSide(): boolean {
+  try {
+    return localStorage.getItem(SIDE_KEY) !== 'false'
+  } catch {
+    return true
+  }
+}
+
+function remembered(): string | null {
+  try {
+    return localStorage.getItem(CANVAS_KEY)
+  } catch {
+    return null
+  }
+}
+
+function NamePrompt() {
+  const [name, setName] = useState('')
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (name.trim()) setMyName(name)
+  }
+  return (
+    <div className="name-prompt" role="dialog" aria-label="이름 입력">
+      <form onSubmit={submit}>
+        <h2>이름을 알려 주세요</h2>
+        <p>코멘트와 채팅, 커서 옆에 이 이름이 보입니다. 나중에 설정에서 바꿀 수 있습니다.</p>
+        <input autoFocus value={name} maxLength={20} placeholder="예: 재민" aria-label="내 이름" onChange={(e) => setName(e.target.value)} />
+        <button className="primary" type="submit" disabled={name.trim() === ''}>
+          시작
+        </button>
+      </form>
+    </div>
+  )
+}
 
 export default function App() {
-  const [targets, setTargets] = useState<TargetInfo[]>([])
-  const [load, setLoad] = useState<'loading' | 'ready' | 'error'>('loading')
-  const [revision, setRevision] = useState(0)
-  // 목록만 조용히 다시 읽는 신호(10회차 #38). revision과 달리 상세 화면은 다시 읽지 않는다.
-  const [targetsReload, setTargetsReload] = useState(0)
-  const reloadTargets = useCallback(() => setTargetsReload((n) => n + 1), [])
-  const [selection, setSelection] = useState<Selection | null>(null)
-  const [query, setQuery] = useState('')
-  const [pane, setPane] = useState<Pane>('board')
-  const [libraryOpen, setLibraryOpen] = useState(true)
-  const [inspectorOpen, setInspectorOpen] = useState(false)
-  const [creating, setCreating] = useState(false)
-  const [title, setTitle] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
-  const refresh = () => setRevision((n) => n + 1)
+  const [tab, setTab] = useState<Tab>('plan')
+  const [canvasId, setCanvasId] = useState<string | null>(remembered)
+  const [focusTarget, setFocusTarget] = useState<FocusTarget | null>(null)
+  const focusSeq = useRef(0)
+  const canvases = useCanvases()
+  const me = useMe()
+  const peers = usePeers()
+  const sync = describeSync(useSyncStatus(), useSyncAccess())
+  const theme = useTheme()
+  // 왼쪽 목록(캔버스·기능)을 접고 펴기. 고른 값은 이 브라우저에 기억한다.
+  const [sideOpen, setSideOpen] = useState(rememberedSide)
+  const toggleSide = useCallback(
+    () =>
+      setSideOpen((open) => {
+        try {
+          localStorage.setItem(SIDE_KEY, String(!open))
+        } catch {
+          // 기억하지 못해도 지금 화면에서는 바뀐다.
+        }
+        return !open
+      }),
+    [],
+  )
+  // 채팅 자리: 아래 · 오른쪽 · 숨김. 숨겼다가 다시 열면 마지막 자리로 돌아간다.
+  const [chat, setChat] = useState(rememberedChat)
+  const placeChat = useCallback((dock: ChatDock) => {
+    setChat((cur) => {
+      const next = { dock, last: dock === 'hidden' ? cur.last : dock }
+      try {
+        localStorage.setItem(CHAT_KEY, `${next.dock}:${next.last}`)
+      } catch {
+        // 기억하지 못해도 지금 화면에서는 바뀐다.
+      }
+      return next
+    })
+  }, [])
+  /** 아래·오른쪽 버튼: 이미 그 자리에 있으면 숨기고, 아니면 그 자리로 옮긴다 */
+  const toggleChat = useCallback(
+    (dock: 'bottom' | 'right') => placeChat(chat.dock === dock ? 'hidden' : dock),
+    [chat.dock, placeChat],
+  )
+
+  // Ctrl+\ (Mac은 ⌘+\)로 목록을, Ctrl+J (⌘+J)로 채팅을 접고 편다.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return
+      if (e.key === '\\') {
+        e.preventDefault()
+        toggleSide()
+      } else if (e.key.toLowerCase() === 'j' && !e.shiftKey) {
+        e.preventDefault()
+        placeChat(chat.dock === 'hidden' ? chat.last : 'hidden')
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [toggleSide, placeChat, chat])
+
+  // 기억해 둔 캔버스가 지워졌으면 첫 캔버스를 연다.
+  const canvas = canvases.find((c) => c.id === canvasId) ?? canvases[0] ?? null
 
   useEffect(() => {
-    let alive = true
-    fetchTargets().then(
-      (items) => {
-        if (!alive) return
-        setTargets(items)
-        setLoad('ready')
-      },
-      () => {
-        if (alive) setLoad('error')
-      },
-    )
-    return () => {
-      alive = false
-    }
-  }, [revision])
+    setWhere(tab, canvas?.id ?? null)
+  }, [tab, canvas?.id])
 
-  // 조용히 다시 읽다 실패하면(서버가 잠깐 꺼짐) 읽어 둔 목록과 표시를 그대로 둔다.
-  useEffect(() => {
-    if (targetsReload === 0) return
-    let alive = true
-    fetchTargets().then(
-      (items) => {
-        if (!alive) return
-        setTargets(items)
-        setLoad('ready')
-      },
-      () => {},
-    )
-    return () => {
-      alive = false
-    }
-  }, [targetsReload])
-
-  // 보드를 연 뒤에 팀원이 보낸 자료·만든 기능은 처음 읽은 목록에 없다. 창으로 돌아오면 다시 읽는다.
-  useEffect(() => {
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') reloadTargets()
-    }
-    window.addEventListener('focus', reloadTargets)
-    document.addEventListener('visibilitychange', onVisible)
-    return () => {
-      window.removeEventListener('focus', reloadTargets)
-      document.removeEventListener('visibilitychange', onVisible)
-    }
-  }, [reloadTargets])
-
-  function open(kind: CardKind, id: string) {
-    setSelection({ kind, id })
-    setInspectorOpen(true)
-    setPane('inspector')
-  }
-
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    if (!title.trim() || saving) return
-    setSaving(true)
+  const openCanvas = (id: string) => {
+    setCanvasId(id)
+    setTab('plan')
+    setFocusTarget(null)
     try {
-      const feature = await createFeature(title.trim())
-      open('feature', feature.feature_id)
-      setCreating(false)
-      setTitle('')
-      setQuery('')
-      setError('')
-      refresh()
-    } catch (e) {
-      setError((e as Error).message)
-    } finally {
-      setSaving(false)
+      localStorage.setItem(CANVAS_KEY, id)
+    } catch {
+      // 기억하지 못해도 이번 화면에서는 열린다.
     }
   }
 
-  function group(kind: CardKind) {
-    const items = targets.filter((t) => t.kind === kind)
-    const list = items.filter((t) =>
-      (t.title + ' ' + t.detail).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
-    )
-    return (
-      <section className="explorer-group" aria-label={kind === 'feature' ? '기능 목록' : '받은 자료함'}>
-        <div className="group-heading">
-          {kind === 'feature' ? <Layers2 /> : <Inbox />}
-          <h3>{kind === 'feature' ? '기능 목록' : '받은 자료함'}</h3>
-          <span>{items.length}</span>
-          {kind === 'feature' && (
-            <button
-              className="icon-btn"
-              aria-label="새 기능"
-              aria-expanded={creating}
-              onClick={() => setCreating(!creating)}
-            >
-              <Plus />
-            </button>
-          )}
-        </div>
-        {kind === 'feature' && creating && (
-          <form className="create-form" onSubmit={submit}>
-            <input
-              autoFocus
-              aria-label="기능 제목"
-              placeholder="기능 제목"
-              maxLength={100}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-            <button className="primary" disabled={saving || !title.trim()}>
-              기능 만들기
-            </button>
-            {error && <p role="alert">{error}</p>}
-          </form>
-        )}
-        {list.map((t) => (
-          <button
-            key={t.target_id}
-            className="item-row"
-            aria-pressed={selection?.kind === kind && selection.id === t.target_id}
-            onClick={() => open(kind, t.target_id)}
-          >
-            {kind === 'feature' ? <Layers2 className="blue" /> : <Code2 className="violet" />}
-            <span>{t.title}</span>
-            {kind === 'feature' && <small>{t.badge}</small>}
-          </button>
-        ))}
-        {list.length === 0 && load !== 'error' && (
-          <p className="list-empty">
-            {load === 'loading'
-              ? '불러오는 중…'
-              : query
-                ? '검색 결과가 없습니다.'
-                : kind === 'feature'
-                  ? '＋ 버튼으로 첫 기능을 만드세요.'
-                  : 'Studio에서 보낸 코드가 여기에 표시됩니다.'}
-          </p>
-        )}
-        {kind === 'material' && (
-          <details className="uid-search">
-            <summary>Studio ID로 찾기</summary>
-            <SourceUidSearch onFound={(id) => open('material', id)} />
-          </details>
-        )}
-      </section>
-    )
+  const openSource = (source: SpecSource) => {
+    setCanvasId(source.canvas)
+    setTab('plan')
+    try {
+      localStorage.setItem(CANVAS_KEY, source.canvas)
+    } catch {
+      // 기억하지 못해도 이번 화면에서는 열린다.
+    }
+    // 채팅 근거인데 채팅을 숨겨 두었으면 마지막 자리로 다시 연다.
+    if (!source.item && chat.dock === 'hidden') placeChat(chat.last)
+    focusSeq.current += 1
+    setFocusTarget({
+      canvasId: source.canvas,
+      itemId: source.item,
+      messageId: source.message ?? null,
+      text: source.text,
+      seq: focusSeq.current,
+    })
   }
+
+  const clearFocus = useCallback((seq: number) => {
+    setFocusTarget((cur) => (cur?.seq === seq ? null : cur))
+  }, [])
+
+  const placeName = (p: (typeof peers)[number]) =>
+    p.tab === 'spec' ? '명세' : (canvases.find((c) => c.id === p.canvas)?.name ?? '기획방')
 
   return (
-    <div className="shell" data-pane={pane} data-library={libraryOpen} data-inspector={inspectorOpen}>
-      <header className="topbar">
-        <div className="board-bar">
-          <div className="brand">
-            <span className="brand-mark">
-              <Workflow />
-            </span>
-            Studio Bridge
-          </div>
-          <span className="bar-divider" />
-          <h1>협업 보드</h1>
-        </div>
+    <div className="app" data-tab={tab} data-side={sideOpen ? 'open' : 'closed'} data-chat={canvas ? chat.dock : 'hidden'}>
+
+      <nav className="activity" aria-label="화면">
+        <button
+          className="rail-logo"
+          title={`${sideOpen ? '목록 접기' : '목록 펴기'} (${shortcut('\\')})`}
+          aria-label={sideOpen ? '목록 접기' : '목록 펴기'}
+          aria-expanded={sideOpen}
+          onClick={toggleSide}
+        >
+          <Blocks className="rail-logo-mark" aria-hidden />
+          {sideOpen ? <PanelLeftClose className="rail-logo-hover" aria-hidden /> : <PanelLeftOpen className="rail-logo-hover" aria-hidden />}
+        </button>
+        <button aria-pressed={tab === 'plan'} title="기획방" aria-label="기획방" onClick={() => setTab('plan')}>
+          <PenLine />
+        </button>
+        <button aria-pressed={tab === 'spec'} title="명세" aria-label="명세" onClick={() => setTab('spec')}>
+          <FileText />
+        </button>
+        <i className="activity-gap" />
+        <button
+          title={theme === 'dark' ? '밝은 테마로 바꾸기' : '어두운 테마로 바꾸기'}
+          aria-label={theme === 'dark' ? '밝은 테마로 바꾸기' : '어두운 테마로 바꾸기'}
+          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+        >
+          {theme === 'dark' ? <Sun /> : <Moon />}
+        </button>
         <ConnectionPanel />
-      </header>
-      <nav className="mobile-nav" aria-label="작업 영역">
-        {(
-          [
-            ['explorer', '탐색기'],
-            ['board', '협업 보드'],
-            ['inspector', '상세 보기'],
-          ] as const
-        ).map(([id, label]) => (
-          <button key={id} aria-pressed={pane === id} onClick={() => setPane(id)}>
-            {label}
-          </button>
-        ))}
       </nav>
-      <main className="workspace">
-        <aside className="explorer panel" aria-label="카드 라이브러리">
-          <div className="pane-title">
-            <FolderTree />
-            <h2>카드 라이브러리</h2>
-            <button className="icon-btn" aria-label="작업공간 새로고침" onClick={refresh}>
-              <RefreshCw />
-            </button>
-            <button
-              className="icon-btn close-panel"
-              aria-label="라이브러리 닫기"
-              onClick={() => {
-                setLibraryOpen(false)
-                setPane('board')
-              }}
-            >
-              <X />
-            </button>
-          </div>
-          <div className="search-box">
-            <Search />
-            <input
-              type="search"
-              aria-label="기능·자료 검색"
-              placeholder="기능·자료 검색"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </div>
-          {load === 'error' && (
-            <p role="alert" className="list-empty">
-              목록을 불러오지 못했습니다. <button onClick={refresh}>다시 시도</button>
-            </p>
-          )}
-          {group('feature')}
-          {group('material')}
-        </aside>
-        <BoardView
-          targets={targets}
-          load={load}
-          revision={revision}
-          onReloadTargets={reloadTargets}
-          onOpen={open}
-          libraryOpen={libraryOpen}
-          onLibrary={() => {
-            setLibraryOpen(!libraryOpen)
-            setPane('explorer')
-          }}
-          onExplore={() => {
-            setLibraryOpen(true)
-            setPane('explorer')
-            setCreating(true)
-          }}
-        />
-        <aside className="inspector panel">
-          <div className="pane-title">
+
+      <div className="side-brand" aria-hidden={!sideOpen}>
+        <b>Studio Bridge</b>
+        <button className="icon" title={`목록 접기 (${shortcut('\\')})`} aria-label="목록 접기" tabIndex={sideOpen ? 0 : -1} onClick={toggleSide}>
+          <PanelLeftClose />
+        </button>
+      </div>
+
+      <main className="stage">
+        <div className="layout-toggles" role="toolbar" aria-label="화면 배치">
+          <button
+            type="button"
+            aria-pressed={sideOpen}
+            title={`${sideOpen ? '왼쪽 목록 접기' : '왼쪽 목록 펴기'} (${shortcut('\\')})`}
+            aria-label="왼쪽 목록"
+            onClick={toggleSide}
+          >
+            <PanelLeft />
+          </button>
+          <button
+            type="button"
+            aria-pressed={chat.dock === 'bottom'}
+            disabled={!canvas}
+            title={chat.dock === 'bottom' ? `채팅 숨기기 (${shortcut('J')})` : '채팅을 아래에 두기'}
+            aria-label="채팅 아래에"
+            onClick={() => toggleChat('bottom')}
+          >
+            <PanelBottom />
+          </button>
+          <button
+            type="button"
+            aria-pressed={chat.dock === 'right'}
+            disabled={!canvas}
+            title={chat.dock === 'right' ? `채팅 숨기기 (${shortcut('J')})` : '채팅을 오른쪽에 두기'}
+            aria-label="채팅 오른쪽에"
+            onClick={() => toggleChat('right')}
+          >
             <PanelRight />
-            <h2>상세 보기</h2>
-            <span className="detail-type">
-              {selection?.kind === 'feature' ? '기능' : selection ? '코드 자료' : ''}
-            </span>
-            <button
-              className="icon-btn close-panel"
-              aria-label="상세 닫기"
-              onClick={() => {
-                setInspectorOpen(false)
-                setPane('board')
-              }}
-            >
-              <X />
-            </button>
-          </div>
-          <div className="inspector-scroll">
-            <div hidden={selection?.kind !== 'feature'}>
-              <FeatureView
-                openFeatureId={selection?.kind === 'feature' ? selection.id : null}
-                revision={revision}
-                onChanged={refresh}
-                onOpenMaterial={(id) => open('material', id)}
-              />
-            </div>
-            {selection?.kind === 'material' && (
-              <MaterialLibrary
-                key={selection.id}
-                materialId={selection.id}
-                revision={revision}
-                onLinked={refresh}
-              />
-            )}
-            {!selection && (
-              <div className="empty-inspector">
-                <FileStack />
-                <h3>선택한 항목이 없습니다</h3>
-                <p>기능이나 자료를 선택하면 상세 내용을 볼 수 있어요.</p>
-              </div>
-            )}
-          </div>
-        </aside>
+          </button>
+        </div>
+        {tab === 'plan' ? (
+          <PlanTab
+            canvasId={canvas?.id ?? null}
+            onOpenCanvas={openCanvas}
+            focusTarget={focusTarget}
+            onFocusConsumed={clearFocus}
+          />
+        ) : (
+          <SpecTab onOpenSource={openSource} />
+        )}
       </main>
+
+      {canvas && chat.dock !== 'hidden' && (
+        <ChatStrip
+          key={canvas.id}
+          canvasId={canvas.id}
+          canvasName={canvas.name}
+          dock={chat.dock}
+          onDock={placeChat}
+          focusTarget={focusTarget}
+          onFocusConsumed={clearFocus}
+        />
+      )}
+
+      <footer className="statusbar" data-tone={sync.tone}>
+        <span className="status-remote" title="실시간 연결">
+          {sync.tone === 'fail' ? <TriangleAlert aria-hidden /> : <Radio aria-hidden />} {sync.text}
+        </span>
+        {sync.tone === 'fail' && <span role="alert">지금 바꾼 내용은 다른 사람에게 보이지 않습니다</span>}
+        <i className="status-gap" />
+        {peers.length > 0 && (
+          <span className="people" aria-label="같이 보고 있는 사람">
+            {peers.map((p) => (
+              <span key={p.clientId} className="avatar" style={{ background: p.user.color }} title={`${p.user.name} · ${placeName(p)} 보는 중`}>
+                {initials(p.user.name)}
+              </span>
+            ))}
+          </span>
+        )}
+        <span title={peers.map((p) => `${p.user.name} · ${placeName(p)}`).join('\n') || '혼자 보는 중'}>
+          <Users aria-hidden /> {peers.length + 1}명 접속
+        </span>
+        <span title="내 이름 (설정에서 바꿉니다)">
+          <i className="dot" style={{ background: me.color }} /> {me.name || '이름 없음'}
+        </span>
+      </footer>
+
+      {me.name === '' && <NamePrompt />}
     </div>
   )
 }
