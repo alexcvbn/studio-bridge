@@ -61,4 +61,5 @@ npm run icon     # assets/icon.svg를 고친 뒤 icon.png를 다시 그린다
 
 2026-12-18 확인: Mac(arm64) dmg에서 꺼낸 앱이 열리고, 서버·실시간 연결, 에이전트 연결, 다시 켜도 저장한 값이 남는 것까지 확인.
 2026-12-19 확인: Windows 11 PC에서 `npm run dist`로 exe를 만들고, 앱이 열리고 서버·실시간에 연결되는 것, 메뉴 줄 없이 한글 글꼴이 깨끗한 것까지 확인. 맥 앱에서 Windows PC의 `node start.cjs --share` 주소로 들어가 실시간으로 그린 것이 오가는 것도 확인.
-아직 확인하지 않은 것: Mac x64 dmg, Windows에서 설치 파일(exe)로 설치한 뒤 여는 것(이번에는 `out\win-unpacked`의 앱을 열었다).
+2026-12-19 확인: Windows 11 PC에서 `feat/spec`(8dcd43a)으로 만든 설치 파일(`out\StudioBridge-0.1.0-win-x64.exe`)을 `/S`로 설치하면 `%LOCALAPPDATA%\Programs\studio-bridge-desktop`에 깔리고 시작 메뉴 바로가기·제거 프로그램이 등록된다(바탕화면 바로가기는 없다). 설치한 앱이 열리고, 같은 빌드의 앱 실행 파일(`out\win-unpacked`)로 켠 명세용 MCP가 응답하고, 기본 팀 서버의 `/api/health`와 실시간 포트(1234)에 닿는 것까지 확인.
+2026-12-19 확인: Mac에서도 확인(팀원 보고).
