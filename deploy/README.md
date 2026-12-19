@@ -24,7 +24,7 @@
 인스턴스 목록의 SSH 버튼으로 들어가서:
 
 ```bash
-git clone -b feat/spec https://github.com/alexcvbn/studio-bridge.git
+git clone https://github.com/alexcvbn/studio-bridge.git
 ```
 
 ```bash
@@ -63,6 +63,7 @@ cd ~/studio-bridge && echo 'STUDIO_BRIDGE_OPEN_TEAMS=1' >> server/.env && bash d
 | 할 일 | 명령 |
 |---|---|
 | 새 코드로 바꾸기 | `bash deploy/update.sh` |
+| 다른 브랜치로 올린 서버를 main으로 옮기기 | `git fetch && git switch main && bash deploy/update.sh` |
 | 저장된 내용 묶기(백업) | `bash deploy/backup.sh` |
 | 켜져 있는지 보기 | `systemctl status studio-bridge-sync studio-bridge-server` |
 | 기록 보기 | `sudo journalctl -u studio-bridge-server -n 50` (동기화는 `-sync`) |
