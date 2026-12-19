@@ -5,6 +5,11 @@
 
 기획 → 명세 → 안 정한 것에 답 → AI가 구현 → 구현하며 정한 것을 명세에 반영 → Studio에서 플레이 → 기획 수정 → 반복
 
+## 최종 발표 자료 및 프로젝트 매뉴얼
+
+- 발표 자료 (PPT): [`outputs/StudioBridge_최종발표.pptx`](outputs/StudioBridge_최종발표.pptx)
+- 프로젝트 매뉴얼 (Word): [`outputs/StudioBridge_프로젝트매뉴얼.docx`](outputs/StudioBridge_프로젝트매뉴얼.docx)
+
 ## 실행
 
 저장소 최상위 폴더에서 `node start.cjs` → http://localhost:5173
