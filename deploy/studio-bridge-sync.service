@@ -1,0 +1,18 @@
+# 동기화 서버(1234번). setup.sh가 @…@ 자리를 채워 /etc/systemd/system에 넣는다.
+[Unit]
+Description=Studio Bridge sync (캔버스·채팅·명세 실시간 동기화와 저장)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=@USER@
+WorkingDirectory=@ROOT@/sync
+# 팀 키를 서버와 같은 파일에서 읽는다. 키가 없으면 이 컴퓨터 밖에서는 접속할 수 없다.
+EnvironmentFile=@ROOT@/server/.env
+Environment=PORT=1234
+ExecStart=@NODE@ start.cjs
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
