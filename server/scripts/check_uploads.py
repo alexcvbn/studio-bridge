@@ -26,12 +26,12 @@ PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4
 results: list[tuple[bool, str]] = []
 
 
-def call(method: str, path: str, data: bytes | None = None, content_type: str | None = None):
+def call(method: str, path: str, data: bytes | None = None, content_type: str | None = None, key: str | None = None):
     req = urllib.request.Request(BASE + path, data=data, method=method)
     if content_type:
         req.add_header("Content-Type", content_type)
-    if KEY:
-        req.add_header("X-StudioBridge-Key", KEY)
+    if key or KEY:
+        req.add_header("X-StudioBridge-Key", key or KEY)
     try:
         with urllib.request.urlopen(req, timeout=20) as res:
             return res.status, res.read(), dict(res.headers)
@@ -105,6 +105,21 @@ status, raw, _ = call("GET", f"{P}/..%2F..%2Fstudio_bridge.db")
 check("폴더 밖 경로: 404", status == 404, (status, raw[:200]))
 status, raw, _ = call("GET", "/api/projects/other-team/uploads/" + file_id)
 check("다른 프로젝트: 403", status == 403, (status, raw[:200]))
+
+if os.environ.get("STUDIO_BRIDGE_OPEN_TEAMS", "").strip().lower() in {"1", "true", "yes"}:
+    import secrets
+
+    print("-- 여러 팀")
+    key_a, key_b = secrets.token_urlsafe(18), secrets.token_urlsafe(18)
+    status, raw, _ = call("POST", P, PNG, "image/png", key=key_a)
+    team_file = json.loads(raw).get("file_id", "") if status == 201 else ""
+    check("새 팀이 사진 올리기: 201", status == 201 and team_file.endswith(".png"), (status, raw[:200]))
+    status, raw, _ = call("GET", f"{P}/{team_file}", key=key_a)
+    check("같은 팀은 읽힘", status == 200 and raw == PNG, status)
+    status, raw, _ = call("GET", f"{P}/{team_file}", key=key_b)
+    check("다른 팀은 같은 file_id로도 못 읽음: 404", status == 404, status)
+    status, raw, _ = call("GET", f"{P}/{file_id}", key=key_a)
+    check("기존 팀의 사진도 새 팀은 못 읽음: 404", status == 404, status)
 
 passed = sum(ok for ok, _ in results)
 print(f"\n{passed}/{len(results)} 통과")

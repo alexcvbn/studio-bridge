@@ -32,6 +32,17 @@ export function saveTeamKey(key: string): boolean {
   }
 }
 
+/**
+ * 새 팀 키를 만든다. 팀장이 만들어 팀원에게 전한다. 서버는 처음 보는 키면 그 팀의 빈 방을 새로 연다.
+ * 읽어 주기 쉽게 헷갈리는 글자(0·O·1·I·L)를 빼고 4자씩 끊는다. 20자 + '-' 4개 = 24자 (서버는 16자 이상을 받는다)
+ */
+export function makeTeamKey(): string {
+  const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+  const bytes = crypto.getRandomValues(new Uint8Array(20))
+  const chars = Array.from(bytes, (b) => letters[b % letters.length])
+  return [0, 4, 8, 12, 16].map((i) => chars.slice(i, i + 4).join('')).join('-')
+}
+
 /** 제품 API 요청. 저장된 팀 키가 있으면 헤더에 붙인다. */
 export function apiFetch(input: string, init?: RequestInit): Promise<Response> {
   const key = getTeamKey()

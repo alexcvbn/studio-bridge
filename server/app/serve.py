@@ -54,6 +54,8 @@ def main() -> None:
         print(f"  다른 PC의 실시간 동기화: ws://{lan}:1234  (sync에서 팀 키와 함께 npm start)")
     else:
         print(f"로컬 모드: 이 PC에서만 접속합니다. http://127.0.0.1:{port}")
+    if settings.open_teams:
+        print("여러 팀: 16자 이상의 키마다 따로 공간을 씁니다. (STUDIO_BRIDGE_OPEN_TEAMS)")
 
     # 키가 잡혔는지만 알린다. 값은 출력하지 않는다.
     if LOADED_FROM_ENV_FILE:

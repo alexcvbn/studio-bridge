@@ -62,6 +62,8 @@ if [ ! -f "$ENV_FILE" ]; then
   umask 077
   {
     echo "STUDIO_BRIDGE_TEAM_KEY=$NEW_KEY"
+    # 여러 팀: 16자 이상의 키마다 따로 방. 팀장이 앱의 "새 팀 만들기"로 키를 만든다.
+    echo "STUDIO_BRIDGE_OPEN_TEAMS=1"
     [ -n "${AI_KEY:-}" ] && echo "ANTHROPIC_API_KEY=$AI_KEY"
   } > "$ENV_FILE"
   unset AI_KEY

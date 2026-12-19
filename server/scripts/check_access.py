@@ -27,6 +27,7 @@ import urllib.request
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8765").rstrip("/")
 REMOTE = sys.argv[2].rstrip("/") if len(sys.argv) > 2 else None
 KEY = os.environ.get("STUDIO_BRIDGE_TEAM_KEY", "").strip()
+OPEN_TEAMS = os.environ.get("STUDIO_BRIDGE_OPEN_TEAMS", "").strip().lower() in {"1", "true", "yes"}
 P = "/api/projects/studio-bridge"
 
 results: list[tuple[bool, str]] = []
@@ -70,10 +71,12 @@ if mode == "shared":
         sys.exit("공유 모드 서버입니다. STUDIO_BRIDGE_TEAM_KEY에 같은 키를 넣고 다시 실행하세요.")
     check("키 없음: 401 team_key_required", status == 401 and code_of(body) == "team_key_required", (status, body))
 
-    wrong = KEY + "-wrong"
-    status, body, raw = call("GET", f"{P}/access", key=wrong)
-    check("틀린 키: 401 team_key_invalid", status == 401 and code_of(body) == "team_key_invalid", (status, body))
-    check("거절 응답에 키 값이 없음", KEY.encode() not in raw and wrong.encode() not in raw)
+    # 여러 팀 서버에서는 긴 키가 모두 팀이므로 "틀린 키"가 없다. (아래 여러 팀 검사에서 짧은 키 거절을 본다)
+    if not OPEN_TEAMS:
+        wrong = KEY + "-wrong"
+        status, body, raw = call("GET", f"{P}/access", key=wrong)
+        check("틀린 키: 401 team_key_invalid", status == 401 and code_of(body) == "team_key_invalid", (status, body))
+        check("거절 응답에 키 값이 없음", KEY.encode() not in raw and wrong.encode() not in raw)
 
     status, body, _ = call("GET", f"{P}/spec/status")
     check("키 없이 제품 API(명세 AI 상태): 401", status == 401, (status, body))
@@ -89,6 +92,17 @@ else:
         check("로컬 모드: 다른 주소(LAN)에서 온 요청 403 local_only", status == 403 and code_of(body) == "local_only", (status, body))
         status, body, _ = call("GET", "/api/health", base=REMOTE)
         check("로컬 모드: LAN 주소의 health는 200", status == 200, (status, body))
+
+if OPEN_TEAMS:
+    import secrets
+
+    print("-- 여러 팀")
+    new_key = secrets.token_urlsafe(18)
+    status, body, _ = call("GET", f"{P}/access", key=new_key)
+    check("처음 보는 긴 키(새 팀): 200 mode shared", status == 200 and body.get("mode") == "shared", (status, body))
+    status, body, raw = call("GET", f"{P}/access", key="short-key-15chr")
+    check("16자보다 짧은 키: 401 team_key_invalid", status == 401 and code_of(body) == "team_key_invalid", (status, body))
+    check("거절 응답에 키 값이 없음 (여러 팀)", b"short-key-15chr" not in raw)
 
 k = KEY or None
 status, body, _ = call("GET", "/api/projects/other-team/access", key=k)

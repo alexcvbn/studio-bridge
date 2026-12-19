@@ -102,31 +102,12 @@ async function main() {
   }
   ok('웹 화면이 없으면 켜지 않고 이유를 알린다', failed)
 
-  const d = settings.load(dir, {})
-  ok('설정이 없으면 팀 서버 주소', d.apiUrl === `http://${settings.TEAM_HOST}:8000` && d.syncUrl === `ws://${settings.TEAM_HOST}:1234` && settings.hostShown(d) === settings.TEAM_HOST)
-  fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ apiUrl: 'http://10.0.0.5:8000/', syncUrl: 'javascript:alert(1)' }))
-  const f = settings.load(dir, {})
-  ok('설정 파일의 주소를 쓰고, 이상한 주소는 버린다', f.apiUrl === 'http://10.0.0.5:8000' && f.syncUrl === settings.DEFAULTS.syncUrl)
-  const e = settings.load(dir, { STUDIO_BRIDGE_SYNC_URL: 'ws://10.0.0.5:1234' })
-  ok('환경 변수가 설정 파일보다 먼저', e.syncUrl === 'ws://10.0.0.5:1234')
-
-  const sdir = path.join(dir, 'save')
-  const saved = settings.save(sdir, { host: ' 10.0.0.7 ' })
-  ok('컴퓨터 주소 하나로 서버·실시간 주소를 만들어 저장한다', !saved.error && settings.load(sdir, {}).apiUrl === 'http://10.0.0.7:8000' && settings.load(sdir, {}).syncUrl === 'ws://10.0.0.7:1234')
-  const hosts = { 'my-mac.local': 'my-mac.local', 'http://10.0.0.7:8000/': '10.0.0.7', 'ws://10.0.0.7:1234': '10.0.0.7', '10.0.0.7:8000': '10.0.0.7', '2001:db8::1': '[2001:db8::1]', '[2001:db8::1]': '[2001:db8::1]', 'http://[2001:db8::1]:8000': '[2001:db8::1]' }
-  ok('앞머리·포트가 붙어 있어도, IPv6에 대괄호가 없어도 알아본다', Object.entries(hosts).every(([input, want]) => settings.hostOf(input) === want))
-  const v6 = settings.save(sdir, { host: '2001:db8::1' })
-  ok('IPv6 주소는 대괄호로 감싸 저장한다', v6.apiUrl === 'http://[2001:db8::1]:8000' && v6.syncUrl === 'ws://[2001:db8::1]:1234' && settings.hostShown(v6) === '2001:db8::1')
-  ok('알아볼 수 없는 주소는 저장하지 않는다', ['a b', 'http://', 'user:pw@host', '::::'].every((bad) => Boolean(settings.save(sdir, { host: bad }).error)) && settings.load(sdir, {}).apiUrl === 'http://[2001:db8::1]:8000')
-  ok('빈 칸으로 저장하면 이 PC의 서버를 쓴다 (팀 서버로 돌아가지 않는다)', settings.save(sdir, { host: '' }).apiUrl === settings.LOCAL.apiUrl && settings.load(sdir, {}).syncUrl === settings.LOCAL.syncUrl && settings.hostShown(settings.load(sdir, {})) === '')
-  ok('팀 서버 주소를 넣으면 팀 서버로 돌아간다', settings.save(sdir, { host: settings.TEAM_HOST }).apiUrl === settings.DEFAULTS.apiUrl)
-  const net = settings.save(sdir, { host: ' https://a-b-c.trycloudflare.com/ ' })
-  const netLoaded = settings.load(sdir, {})
-  ok('인터넷 주소(https)는 포트 없이 서버·실시간에 같이 쓴다', !net.error && netLoaded.apiUrl === 'https://a-b-c.trycloudflare.com' && netLoaded.syncUrl === 'wss://a-b-c.trycloudflare.com')
-  ok('저장한 인터넷 주소를 그대로 보여 준다', settings.hostShown(netLoaded) === 'https://a-b-c.trycloudflare.com')
-  ok('https://를 빼고 넣은 임시 주소도 알아본다', settings.save(sdir, { host: 'a-b-c.trycloudflare.com' }).syncUrl === 'wss://a-b-c.trycloudflare.com')
-  ok('암호화되지 않는 http 주소를 https로 바꿔 적지 않는다', settings.save(sdir, { host: 'http://10.0.0.7' }).apiUrl === 'http://10.0.0.7:8000' && settings.internetOrigin('https://u:p@host') === '')
-  ok('환경 변수로 고정된 주소를 알려 준다', settings.locked({ STUDIO_BRIDGE_API_URL: 'http://a:1' }).apiUrl && !settings.locked({}).syncUrl)
+  const d = settings.load({})
+  ok('기본은 팀 서버 주소', d.apiUrl === `http://${settings.TEAM_HOST}:8000` && d.syncUrl === `ws://${settings.TEAM_HOST}:1234`)
+  const e = settings.load({ STUDIO_BRIDGE_API_URL: 'http://127.0.0.1:8000/', STUDIO_BRIDGE_SYNC_URL: 'ws://127.0.0.1:1234' })
+  ok('개발할 때는 환경 변수 주소를 쓴다', e.apiUrl === 'http://127.0.0.1:8000' && e.syncUrl === 'ws://127.0.0.1:1234')
+  const bad = settings.load({ STUDIO_BRIDGE_API_URL: 'ws://x', STUDIO_BRIDGE_SYNC_URL: 'javascript:alert(1)' })
+  ok('이상한 환경 변수 주소는 버리고 팀 서버로', bad.apiUrl === settings.DEFAULTS.apiUrl && bad.syncUrl === settings.DEFAULTS.syncUrl)
 
   // ---------- 에이전트 연결 (가짜 claude로) ----------
   // npm이 Windows에 만드는 claude.cmd와 같은 모양의 가짜를 쓴다. 어느 OS에서든 .cmd 안의 cli.js를 셸 없이 켜는 길을 확인한다.

@@ -91,25 +91,6 @@ function setupAgent(conf) {
   })
 }
 
-function setupServerSettings() {
-  const dir = app.getPath('userData')
-  handle('server:get', () => {
-    const conf = settings.load(dir)
-    const lock = settings.locked()
-    return { ...conf, host: settings.hostShown(conf), teamHost: settings.TEAM_HOST, locked: lock.apiUrl || lock.syncUrl }
-  })
-  handle('server:set', (input) => {
-    const saved = settings.save(dir, input)
-    if (saved.error) return saved
-    // 화면과 /api 중계가 켤 때의 주소를 쓰므로 앱을 다시 켠다.
-    setTimeout(() => {
-      app.relaunch()
-      app.exit(0)
-    }, 150)
-    return saved
-  })
-}
-
 async function boot() {
   if (process.platform === 'darwin' && !app.isPackaged && app.dock) {
     try {
@@ -118,7 +99,7 @@ async function boot() {
       /* 아이콘 파일이 없어도 실행은 이어 간다 */
     }
   }
-  const conf = settings.load(app.getPath('userData'))
+  const conf = settings.load()
   try {
     server = await localServer.start({ webDir: webDir(), apiUrl: conf.apiUrl, port: PORT })
   } catch (err) {
@@ -127,7 +108,6 @@ async function boot() {
     return
   }
   setupAgent(conf)
-  setupServerSettings()
   createWindow(server.url, conf.syncUrl)
 }
 
@@ -140,7 +120,7 @@ app.on('second-instance', () => {
 app.whenReady().then(boot)
 
 app.on('activate', () => {
-  if (!win && server) createWindow(server.url, settings.load(app.getPath('userData')).syncUrl)
+  if (!win && server) createWindow(server.url, settings.load().syncUrl)
 })
 
 app.on('window-all-closed', () => {

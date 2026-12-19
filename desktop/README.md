@@ -17,22 +17,17 @@ npm run dist:win # Mac에서 Windows exe도 만들 때 (Mac dmg는 Mac에서만 
 npm run icon     # assets/icon.svg를 고친 뒤 icon.png를 다시 그린다
 ```
 
-## 접속할 서버 주소
+## 서버와 팀
 
-기본값은 팀이 클라우드에 올려 둔 서버다(`desktop/settings.cjs`의 `TEAM_HOST`, 올리는 방법은 `deploy/`). 처음 깐 사람은 팀 키만 넣으면 된다.
-이 PC에서 켠 서버(`node start.cjs`)를 쓰려면 화면의 주소 칸을 비우고 저장한다. 바꾸는 방법은 셋.
+앱은 항상 팀이 클라우드에 올려 둔 서버 하나에 붙는다(`desktop/settings.cjs`의 `TEAM_HOST`, 올리는 방법은 `deploy/`). 화면에서 서버 주소를 고르지 않는다.
+여러 팀이 이 서버를 나눠 쓰고, **팀 키가 곧 팀(방)**이다. (`deploy/README.md`의 "여러 팀")
 
-- 화면의 설정 → "서버 주소"에 주소 하나를 넣고 "저장하고 다시 시작".
-  - 다른 네트워크: 서버 PC에서 `node start.cjs --share`가 알려 주는 `https://….trycloudflare.com` 주소. (`server/README.md`의 "다른 네트워크에서도 접속하기")
-  - 같은 네트워크: 서버를 켠 컴퓨터의 IP. 서버는 8000번, 실시간은 1234번으로 붙는다. IPv6 주소도 그대로 넣으면 된다. 포트를 바꿔 쓸 때는 아래 두 방법으로.
-- 환경 변수 `STUDIO_BRIDGE_API_URL`, `STUDIO_BRIDGE_SYNC_URL`
-- 사용자 데이터 폴더의 `settings.json` (Mac: `~/Library/Application Support/Studio Bridge/settings.json`)
+- 팀장: 설정 → 팀 키 → **새 팀 만들기** → 나온 키를 "복사"해 팀원에게 전하고 "이 키로 새 팀 시작".
+- 팀원: 받은 키를 팀 키 칸에 넣고 "저장하고 다시 연결".
+- 저장한 키는 "키 복사"로 다시 꺼낼 수 있다(화면에는 보이지 않는다). 다른 팀으로 가려면 그 팀의 키를 넣는다.
 
-```json
-{ "apiUrl": "http://192.168.0.10:8000", "syncUrl": "ws://192.168.0.10:1234" }
-```
-
-팀 키는 화면의 설정(연결 패널)에서 넣는다.
+개발할 때만 환경 변수 `STUDIO_BRIDGE_API_URL`, `STUDIO_BRIDGE_SYNC_URL`로 다른 서버(예: 이 PC의 `node start.cjs`)에 붙인다.
+예전 버전이 사용자 데이터 폴더에 남긴 `settings.json`의 주소는 더 읽지 않는다.
 
 ## AI 에이전트에 연결
 

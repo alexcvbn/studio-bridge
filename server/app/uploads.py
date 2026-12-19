@@ -5,6 +5,7 @@
 - GET  /api/projects/{project_id}/uploads/{file_id} : 저장한 이미지.
 
 저장 위치는 기본 server/uploads/ 이고 STUDIO_BRIDGE_UPLOADS로 바꾼다. Git에 올리지 않는다.
+여러 팀이면 팀마다 uploads/teams/<팀 ID>/에 따로 두고, 다른 팀의 사진은 읽을 수 없다. (기존 팀은 uploads/ 그대로)
 파일 이름은 서버가 정한다. 보낸 쪽의 파일 이름은 쓰지 않는다.
 """
 
@@ -16,6 +17,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 
+from app.access import MAIN_TEAM
 from app.db import BASE_DIR
 from app.project import check_project, error_detail
 
@@ -36,6 +38,12 @@ def sniff(data: bytes) -> str | None:
     if data[:6] in (b"GIF87a", b"GIF89a"):
         return "gif"
     return None
+
+
+def team_dir(request: Request) -> Path:
+    """요청한 팀의 사진 폴더. 팀 ID는 서버가 키에서 만든 16진수라 폴더 밖을 가리킬 수 없다."""
+    team = getattr(request.state, "team", MAIN_TEAM)
+    return UPLOAD_DIR if team == MAIN_TEAM else UPLOAD_DIR / "teams" / team
 
 
 def too_large() -> HTTPException:
@@ -70,15 +78,16 @@ async def upload(request: Request, project_id: str = Depends(check_project)) -> 
             detail=error_detail("upload_not_image", "JPEG·PNG·WebP·GIF 이미지만 올릴 수 있습니다."),
         )
     file_id = f"{uuid4().hex}.{kind}"
-    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-    (UPLOAD_DIR / file_id).write_bytes(data)
+    folder = team_dir(request)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / file_id).write_bytes(data)
     return {"file_id": file_id, "bytes": size}
 
 
 @router.get("/{file_id}")
-def read(file_id: str, project_id: str = Depends(check_project)) -> FileResponse:
+def read(file_id: str, request: Request, project_id: str = Depends(check_project)) -> FileResponse:
     # 정해진 모양의 이름만 받으므로 폴더 밖 경로를 가리킬 수 없다.
-    path = UPLOAD_DIR / file_id
+    path = team_dir(request) / file_id
     if not FILE_ID.fullmatch(file_id) or not path.is_file():
         raise HTTPException(status_code=404, detail=error_detail("upload_not_found", "사진을 찾을 수 없습니다."))
     return FileResponse(

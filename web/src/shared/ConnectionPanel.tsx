@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { KeyRound, RefreshCw, Settings, Trash2, User, X } from 'lucide-react'
+import { Copy, KeyRound, Plus, RefreshCw, Settings, Trash2, User, X } from 'lucide-react'
 import { AgentConnect } from './AgentConnect'
-import { ServerAddressForm } from './ServerAddressForm'
-import { apiFetch, getTeamKey, saveTeamKey } from './connection'
+import { apiFetch, getTeamKey, makeTeamKey, saveTeamKey } from './connection'
 import { desktop } from './desktop'
 import { setMyName, useMe } from './me'
 import { useSyncAccess, useSyncStatus } from './sync'
 import { describeSync } from './syncAccess'
 
 /**
- * 설정: 내 이름, 서버·실시간 연결 상태, 팀 키 (+ 데스크톱 앱에서는 서버 주소·AI 에이전트).
+ * 설정: 내 이름, 서버·실시간 연결 상태, 팀 키 (+ 데스크톱 앱에서는 AI 에이전트).
  * 액티비티 바 맨 아래에 톱니바퀴와 상태 점만 둔다. 점 색: 초록 = 모두 연결, 노랑 = 확인 중, 빨강 = 하나라도 실패.
- * 팀 키 값은 화면에 다시 보여주지 않는다.
+ * 서버 주소는 고르지 않는다. 앱은 항상 팀 서버 하나에 붙고, 팀 키가 곧 팀(방)이다.
+ * 팀장은 "새 팀 만들기"로 키를 만들어 팀원에게 전하고, 팀원은 그 키를 넣는다.
+ * 저장된 팀 키 값은 화면에 다시 보여주지 않는다. (복사만 된다)
  */
 
 type Check =
@@ -57,7 +58,30 @@ export function ConnectionPanel() {
   const root = useRef<HTMLElement>(null)
   const [keyInput, setKeyInput] = useState('')
   const [saveError, setSaveError] = useState<string | null>(null)
+  // 방금 만든 새 팀 키. 팀원에게 전할 수 있게 저장하기 전까지 보여 준다.
+  const [newKey, setNewKey] = useState<string | null>(null)
+  const [copied, setCopied] = useState<string | null>(null)
   const hasKey = getTeamKey() !== ''
+
+  const copy = async (text: string, what: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(what)
+      setTimeout(() => setCopied(null), 1800)
+    } catch {
+      setSaveError('복사하지 못했습니다. 키를 직접 선택해 복사하세요.')
+    }
+  }
+
+  const startNewTeam = (event: FormEvent) => {
+    event.preventDefault()
+    if (!newKey) return
+    if (!saveTeamKey(newKey)) {
+      setSaveError('이 브라우저에 키를 저장하지 못했습니다. 브라우저의 사이트 데이터 설정을 확인하세요.')
+      return
+    }
+    location.reload()
+  }
 
   const applyResult = useCallback((result: Check) => {
     setCheck(result)
@@ -216,14 +240,15 @@ export function ConnectionPanel() {
             </div>
 
             <div className="settings-card">
-              <ServerAddressForm />
               <div className="settings-sub">
                 <div className="settings-card-head">
                   <KeyRound aria-hidden />
                   <h4>팀 키</h4>
                   {hasKey && <span className="settings-tag">저장됨</span>}
                 </div>
-                <p className="settings-desc">공유 모드 키는 {desktop() ? '이 앱' : '이 브라우저'}에만 보관됩니다.</p>
+                <p className="settings-desc">
+                  같은 팀 키를 넣은 사람끼리 같은 방을 씁니다. 키는 {desktop() ? '이 앱' : '이 브라우저'}에만 보관됩니다.
+                </p>
                 <form className="settings-key" onSubmit={save}>
                   <label>
                     <input
@@ -231,7 +256,7 @@ export function ConnectionPanel() {
                       autoComplete="off"
                       aria-label="팀 키"
                       value={keyInput}
-                      placeholder={hasKey ? '저장된 키 있음 (바꾸려면 입력)' : '공유 모드 팀 키'}
+                      placeholder={hasKey ? '저장된 키 있음 (다른 팀으로 가려면 입력)' : '팀장에게 받은 팀 키'}
                       onChange={(e) => {
                         setKeyInput(e.target.value)
                         setSaveError(null)
@@ -243,12 +268,59 @@ export function ConnectionPanel() {
                       저장하고 다시 연결
                     </button>
                     {hasKey && (
+                      <button
+                        type="button"
+                        onClick={() => void copy(getTeamKey(), 'saved')}
+                        title="저장된 팀 키를 복사해 팀원에게 전하기"
+                      >
+                        <Copy aria-hidden /> {copied === 'saved' ? '복사됨' : '키 복사'}
+                      </button>
+                    )}
+                    {hasKey && (
                       <button type="button" className="settings-btn-danger" onClick={clear} title="저장된 팀 키 지우기">
                         <Trash2 aria-hidden /> 지우기
                       </button>
                     )}
                   </div>
                 </form>
+                {newKey ? (
+                  <form className="settings-key" onSubmit={startNewTeam}>
+                    <p className="settings-desc">새 팀 키입니다. 팀원에게 이 키를 전하세요.</p>
+                    <label>
+                      <input
+                        readOnly
+                        aria-label="새 팀 키"
+                        value={newKey}
+                        onFocus={(e) => e.currentTarget.select()}
+                        data-testid="new-team-key"
+                      />
+                    </label>
+                    <div className="settings-btn-row">
+                      <button type="submit" className="primary">
+                        이 키로 새 팀 시작
+                      </button>
+                      <button type="button" onClick={() => void copy(newKey, 'new')}>
+                        <Copy aria-hidden /> {copied === 'new' ? '복사됨' : '복사'}
+                      </button>
+                      <button type="button" onClick={() => setNewKey(null)}>
+                        취소
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="settings-btn-row">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNewKey(makeTeamKey())
+                        setSaveError(null)
+                      }}
+                      title="팀장: 새 팀 키를 만들어 팀원에게 전합니다"
+                    >
+                      <Plus aria-hidden /> 새 팀 만들기
+                    </button>
+                  </div>
+                )}
                 {saveError && (
                   <p className="settings-alert" role="alert">
                     {saveError}

@@ -2708,7 +2708,7 @@ button.primary:disabled,
 }
 
 /* --------------------------------------------------------------------------
- * 설정 팝업 (ConnectionPanel · ServerAddressForm · AgentConnect)
+ * 설정 팝업 (ConnectionPanel · AgentConnect)
  * -------------------------------------------------------------------------- */
 .settings-popup,
 .connection-popup {
